@@ -1,0 +1,69 @@
+{
+  "kind": "diagnostic, not a gate input",
+  "definition": "e_kappa = ||y - kappa_H F(f_dep)|| / ||y|| per (sample, equation); ratio = e_kappa / e_control; kappa_H = pilot.json linear_function_weak_target",
+  "command": "PYTHONPATH=. .venv/bin/python <script below> (run from the repo root)",
+  "manifest_hash": "593e745c4bed98659ea0a8b84efa70644ce796f19121e8d8102f99f5fa5668f4",
+  "verify_manifest": {
+    "exit_code": 0,
+    "output": "data/ matches MANIFEST.json: 22 files, manifest_hash 593e745c4bed98659ea0a8b84efa70644ce796f19121e8d8102f99f5fa5668f4"
+  },
+  "models_manifest_hash": "92c9a97d63fc5dfda553eadc37b3fb2d259dcfbdc61c8f60ece31eefb2590017",
+  "models_manifest_verify_exit_code": 0,
+  "script_sha256": {
+    "srcontrol/perturb_d_weak.py": "67dcf2b23ac88174f9d1dc85739d63b2530269e6cf452f465304c03f26a51860",
+    "srcontrol/estimate.py": "65b45ee1f1bb97c99d6e8146dd78629971480657191cd24c9c190280ca8c1f89",
+    "this_script_source_sha256": "6d5e896ee6a6deff6cb2fa61626bda31a677739f769aa364b4960bd969f11935"
+  },
+  "pilot_json_sha256": "aeceb5fc46f6379f3f294a26886c89482c2e2727c2642a50f23476a65d92ed7d",
+  "results": {
+    "m51-h3": {
+      "kappa_H": 1.0118102855714555,
+      "median_ratio_saturating": 22.19776927024196,
+      "median_ratio_mass_action": 8.201165496028919,
+      "median_ratio_all": 8.698669713373,
+      "n_saturating": 42,
+      "n_mass_action": 69
+    },
+    "m51-h5": {
+      "kappa_H": 1.0018918525602378,
+      "median_ratio_saturating": 7.307938509888397,
+      "median_ratio_mass_action": 7.274521622435392,
+      "median_ratio_all": 7.2932547398977015,
+      "n_saturating": 42,
+      "n_mass_action": 69
+    },
+    "m51-h8": {
+      "kappa_H": 1.0003079612342887,
+      "median_ratio_saturating": 1.98866703653363,
+      "median_ratio_mass_action": 3.012222902288458,
+      "median_ratio_all": 2.3169425691955734,
+      "n_saturating": 42,
+      "n_mass_action": 69
+    },
+    "m101-h3": {
+      "kappa_H": 1.0118102855714555,
+      "median_ratio_saturating": 3.7491022565561534,
+      "median_ratio_mass_action": 1.378838646608681,
+      "median_ratio_all": 1.6629741014437895,
+      "n_saturating": 42,
+      "n_mass_action": 69
+    },
+    "m101-h5": {
+      "kappa_H": 1.0018918525602378,
+      "median_ratio_saturating": 3.6823345406481964,
+      "median_ratio_mass_action": 1.7048909199472504,
+      "median_ratio_all": 2.6455231782340634,
+      "n_saturating": 42,
+      "n_mass_action": 69
+    },
+    "m101-h8": {
+      "kappa_H": 1.0003079612342887,
+      "median_ratio_saturating": 0.9745559477656863,
+      "median_ratio_mass_action": 0.7290049602695734,
+      "median_ratio_all": 0.8048633006452993,
+      "n_saturating": 42,
+      "n_mass_action": 69
+    }
+  },
+  "script_source": "\"\"\"Diagnostic (not a selection input): median ||y - kappa_H F(f_dep)|| / ||y|| / e_control, where\nkappa_H = y_c of x(t) = t under the stated weights (pilot.json linear_function_weak_target). It\nmeasures how much of e_w is the uniform quadrature scale of the stated weights. The gate is not\nrecomputed or changed by it.\"\"\"\nimport json, sys, hashlib\nfrom pathlib import Path\nimport numpy as np\nimport srcontrol.perturb_d_weak as w\nfrom srcontrol.estimate import deposited_column\nfrom srcontrol.perturb_d_weak_pilot import data_provenance, provenance_record, write_json, sha256_file, REPO_ROOT\nvm, mm = data_provenance()\nsrc = Path(__file__).read_text()\nd = json.load(open('runs/perturb-d/weak/pilot.json'))\nec = {(r['seed'], r['model_id'], r['variable']): r['e_control'] for r in d['pairs']}\nmodels = w.model_records()\nout = {}\nfor m, n in w.CONFIGS:\n    for h in w.H_VALUES:\n        kap = d['linear_function_weak_target'][f'm{m}-h{h}']\n        rat = {'saturating': [], 'mass_action': []}\n        for seed in w.SEEDS:\n            for model in models:\n                s = w.load_weak(m, n, seed, model['model_id'])\n                Y = w.weak_target(s['X'], s['t'], m, h)\n                for eq in model['equations']:\n                    y = Y[..., s['species'].index(eq['variable'])]\n                    F = w.filtered(deposited_column(model, eq, s['X'], s['species']), s['t'], m, h)\n                    e = np.linalg.norm(y - kap * F) / np.linalg.norm(y)\n                    rat[eq['kinetic_class']].append(e / ec[(seed, model['model_id'], eq['variable'])])\n        out[f'm{m}-h{h}'] = {'kappa_H': kap,\n            'median_ratio_saturating': float(np.median(rat['saturating'])),\n            'median_ratio_mass_action': float(np.median(rat['mass_action'])),\n            'median_ratio_all': float(np.median(rat['saturating'] + rat['mass_action'])),\n            'n_saturating': len(rat['saturating']), 'n_mass_action': len(rat['mass_action'])}\ndoc = {'kind': 'diagnostic, not a selection input',\n       'definition': (\"e_kappa = ||y - kappa_H F(f_dep)|| / ||y|| per (sample, equation); ratio = \"\n                      \"e_kappa / e_control; kappa_H = pilot.json linear_function_weak_target\"),\n       'command': 'PYTHONPATH=. .venv/bin/python <script below> (run from the repo root)',\n       **provenance_record(vm, mm),\n       'script_sha256': {'srcontrol/perturb_d_weak.py': sha256_file(REPO_ROOT / 'srcontrol/perturb_d_weak.py'),\n                         'srcontrol/estimate.py': sha256_file(REPO_ROOT / 'srcontrol/estimate.py'),\n                         'this_script_source_sha256': hashlib.sha256(src.encode()).hexdigest()},\n       'pilot_json_sha256': sha256_file(REPO_ROOT / 'runs/perturb-d/weak/pilot.json'),\n       'results': out, 'script_source': src}\nwrite_json(REPO_ROOT / 'runs/perturb-d/weak/diag-quadrature-scale.json', doc)\nprint(json.dumps(out, indent=1))\n"
+}
