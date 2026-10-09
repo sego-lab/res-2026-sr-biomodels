@@ -60,10 +60,9 @@ gives the methods. `docs/pipeline.md` gives the commands that produce each outpu
 | `srcontrol/` | Python package: sampling, derivative estimation, fitting wrappers, scoring, V5lex test, summaries | code |
 | `hypotheses/scripts/` | Follow-up analysis scripts | code |
 | `scripts/` | Local fit driver and fit plans (per-fit random state, sample and equations) | code, metadata |
-| `figures/` | Scripts that draw the report figures from the archived data; output in `figures/out/` | code |
+| `figures/` | Scripts that draw the report figures from the archived data; output in `figures/out/`. `figures/mpl/`: matplotlib versions of figures 6, 9 and 10 + 12; output in `figures/mpl/out/` (not tracked) | code |
 | `environment/` | Python package pins and setup notes | metadata |
 | `docs/` | Methods, study account, pipeline; two method notes cited by the code and outputs (`gap_report.md`, `identifiability.md`) | documentation |
-| `MANIFEST.sha256` | sha256 of every archived file | metadata |
 
 The directory names `perturb-b`, `perturb-c` and `perturb-d` denote two predecessor studies and
 this study. They are kept because the code addresses files by these paths.
@@ -95,7 +94,10 @@ this study. They are kept because the code addresses files by these paths.
    target-error files, fits (`scripts/run_fit_plan.py`), scoring, V5lex test, axis summaries, gap
    classes, follow-up analysis.
 4. Draw the figures: `python figures/make_figures_main.py` and
-   `python figures/make_figures_followup.py` (`figures/README.md`).
+   `python figures/make_figures_followup.py` (report figures, SVG, in `figures/out/`), and
+   `uv run figures/mpl/make_figures.py` (matplotlib versions of figures 6, 9 and 10 + 12, PNG and
+   SVG, in `figures/mpl/out/`; uv builds its environment from `pyproject.toml` and `uv.lock`).
+   Options and inputs: `figures/README.md`.
 
 All commands run from the archive root. PySR is not bit-reproducible at a fixed random state; a
 re-run fit gives a different hall of fame, within the run-to-run variation reported in
@@ -103,10 +105,8 @@ re-run fit gives a different hall of fame, within the run-to-run variation repor
 
 ## Integrity
 
-`MANIFEST.sha256` lists the sha256 of every file in the archive; check with
-`shasum -a 256 -c MANIFEST.sha256` from the archive root. `data/MANIFEST.json` and
-`runs/perturb-c/models/MANIFEST.json` record the BioModels file versions (manifest hashes
-593e745c4bed98659ea0a8b84efa70644ce796f19121e8d8102f99f5fa5668f4 and
+`data/MANIFEST.json` and `runs/perturb-c/models/MANIFEST.json` record the BioModels file versions
+(manifest hashes 593e745c4bed98659ea0a8b84efa70644ce796f19121e8d8102f99f5fa5668f4 and
 92c9a97d63fc5dfda553eadc37b3fb2d259dcfbdc61c8f60ece31eefb2590017).
 `.gitattributes` disables line-ending conversion, so a checkout reproduces the recorded bytes
 (several SBML files use CRLF line endings).
