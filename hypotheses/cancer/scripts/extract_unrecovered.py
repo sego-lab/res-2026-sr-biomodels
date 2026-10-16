@@ -1,6 +1,6 @@
 """Re-derive the returned models of the perturb-d control's unrecovered (sample, equation) pairs.
 
-    .venv/bin/python hypotheses/scripts/extract_unrecovered.py
+    .venv/bin/python hypotheses/cancer/scripts/extract_unrecovered.py
 
 Reads runs/perturb-d/v5lex/pairs.jsonl (config m101-n40, verdict false) and, for each pair,
 repeats the V5lex candidate refit, selection and output step of srcontrol/perturb_d_v5lex.py
@@ -8,7 +8,7 @@ repeats the V5lex candidate refit, selection and output step of srcontrol/pertur
 refitted coefficients of the selected skeleton, the returned (truncated) expression, the per-term
 contributions, the D witness expression, and the deposited skeleton refitted on the same rows
 (L_star). It checks that the selected skeleton, its loss and the class equal pairs.jsonl.
-Imports neither pysr nor roadrunner. Writes hypotheses/data/unrecovered.json.
+Imports neither pysr nor roadrunner. Writes hypotheses/cancer/data/unrecovered.json.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from pathlib import Path
 import numpy as np
 import sympy
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
 from srcontrol import perturb_d_v5lex as V  # noqa: E402
@@ -31,7 +31,7 @@ from srcontrol.recovery import skeleton  # noqa: E402
 from srcontrol.score import to_sympy  # noqa: E402
 
 CONFIG = "m101-n40"
-OUT = ROOT / "hypotheses" / "data" / "unrecovered.json"
+OUT = ROOT / "hypotheses" / "cancer" / "data" / "unrecovered.json"
 
 
 def fmt(expr) -> str:

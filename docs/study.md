@@ -217,7 +217,7 @@ more coefficients fits as well (D), or the search did not find it (S). 55 of the
 **Question.** Does each returned equation describe a nameable mechanism, and is one supported
 experimentally?
 
-**Data.** `hypotheses/data/` (`unrecovered.json`, `case_1023.json`, `literature.json`); the
+**Data.** `hypotheses/cancer/data/` (`unrecovered.json`, `case_1023.json`, `literature.json`); the
 re-derivation reproduces the stored record at 14 of 14 pairs.
 
 **Screen.** 14 pairs (8 MA, 6 SAT; 7 D, 7 S). 9 have no admissible reading: 5 in BIOMD0000000413 with

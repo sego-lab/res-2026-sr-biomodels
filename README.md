@@ -3,9 +3,10 @@
 Archive of a 2026 study on the recovery of published ordinary differential equation (ODE)
 right-hand sides from synthetic time-series data by symbolic regression (PySR), for ten models
 from the BioModels database, together with a follow-up analysis of the equations that were not
-recovered. The archive contains the input data, the output data, and the code and metadata that
-produce the output data from the input data. The output data are stored as computed; no step of
-the archive regenerates them unless the pipeline is re-run.
+recovered, and a separate study of a published clot-strength model fitted to measured donor data
+(`hypotheses/clot/`). The archive contains the input data, the output data, and the code and
+metadata that produce the output data from the input data. The output data are stored as computed;
+no step of the archive regenerates them unless the pipeline is re-run.
 
 ## Study summary
 
@@ -36,6 +37,14 @@ The sequence of experiments is:
 `docs/study.md` gives each experiment's design, data location and results. `docs/methods.md`
 gives the methods. `docs/pipeline.md` gives the commands that produce each output.
 
+The clot study (`hypotheses/clot/`) is separate from the sequence above. It takes the plasma model
+of Ghetmiri et al. 2024 (Nat Commun 15:314), k3 y'' + y' = k1 u(t - k2) for TEG amplitude y driven
+by the CAT thrombin curve u, and the authors' records of ten donors; reproduces the published
+model and tests whether PySR recovers its structure; searches with PySR for structurally different
+models that fit the records about as well, refits each to every donor, and compares the mechanisms
+of those that hold across donors with published experimental evidence.
+`hypotheses/clot/README.md` gives its design, environment, commands and results.
+
 ## Directory map
 
 | Path | Content | Role |
@@ -56,11 +65,14 @@ gives the methods. `docs/pipeline.md` gives the commands that produce each outpu
 | `runs/perturb-d/v5lex-prototype/` | Prototype of the V5lex test (scripts and outputs), including the scores of the predecessor M = 201, 401, 801 fits | code, output |
 | `runs/perturb-d/control/` | Control configuration m101-n40: frozen thresholds, replicate fits and scores | output |
 | `runs/perturb-d/axes/` | Six degradation axes: one directory per axis, one per level; `generation.json`, `score-index.json`, `gap/` | output |
-| `hypotheses/data/` | Follow-up analysis data: unrecovered pairs, BIOMD0000001023 case, literature records | output |
+| `hypotheses/cancer/data/` | Follow-up analysis data: unrecovered pairs, BIOMD0000001023 case, literature records | output |
+| `hypotheses/clot/data/source/` | Clot study input: the publication's Dataset7 workbook and one CSV per sheet, with `MANIFEST.json` | input |
+| `hypotheses/clot/data/` | Clot study output: PySR fronts, structures, per-donor refits, summary, literature records, figure data | output |
 | `srcontrol/` | Python package: sampling, derivative estimation, fitting wrappers, scoring, V5lex test, summaries | code |
-| `hypotheses/scripts/` | Follow-up analysis scripts | code |
+| `hypotheses/cancer/scripts/` | Follow-up analysis scripts | code |
+| `hypotheses/clot/scripts/` | Clot study scripts; environment pins in `hypotheses/clot/requirements.txt` | code |
 | `scripts/` | Local fit driver and fit plans (per-fit random state, sample and equations) | code, metadata |
-| `figures/` | Scripts that draw the report figures from the archived data; output in `figures/out/`. `figures/mpl/`: matplotlib versions of figures 6, 9 and 10 + 12; output in `figures/mpl/out/` (not tracked) | code |
+| `figures/` | Scripts that draw the report figures from the archived data; output in `figures/out/`. `figures/mpl/`: matplotlib versions of figures 6, 9 and 10 + 12, and the clot-study donor figure; output in `figures/mpl/out/` (not tracked) | code |
 | `environment/` | Python package pins and setup notes | metadata |
 | `docs/` | Methods, study account, pipeline; two method notes cited by the code and outputs (`gap_report.md`, `identifiability.md`) | documentation |
 
@@ -95,13 +107,15 @@ this study. They are kept because the code addresses files by these paths.
    classes, follow-up analysis.
 4. Draw the figures: `python figures/make_figures_main.py` and
    `python figures/make_figures_followup.py` (report figures, SVG, in `figures/out/`), and
-   `uv run figures/mpl/make_figures.py` (matplotlib versions of figures 6, 9 and 10 + 12, PNG and
-   SVG, in `figures/mpl/out/`; uv builds its environment from `pyproject.toml` and `uv.lock`).
-   Options and inputs: `figures/README.md`.
+   `uv run figures/mpl/make_figures.py` (matplotlib versions of figures 6, 9 and 10 + 12, and the
+   clot-study donor figure, PNG and SVG, in `figures/mpl/out/`; uv builds its environment from
+   `pyproject.toml` and `uv.lock`). Options and inputs: `figures/README.md`.
+5. The clot study has its own environment (PySR 1.5.10) and commands: `hypotheses/clot/README.md`.
 
 All commands run from the archive root. PySR is not bit-reproducible at a fixed random state; a
 re-run fit gives a different hall of fame, within the run-to-run variation reported in
-`docs/study.md`. The stored scores were computed from the stored fits.
+`docs/study.md`. The stored scores were computed from the stored fits. The clot study's PySR runs
+are the exception: they run serially in PySR's deterministic mode and repeat exactly.
 
 ## Integrity
 
@@ -109,4 +123,6 @@ re-run fit gives a different hall of fame, within the run-to-run variation repor
 (manifest hashes 593e745c4bed98659ea0a8b84efa70644ce796f19121e8d8102f99f5fa5668f4 and
 92c9a97d63fc5dfda553eadc37b3fb2d259dcfbdc61c8f60ece31eefb2590017).
 `.gitattributes` disables line-ending conversion, so a checkout reproduces the recorded bytes
-(several SBML files use CRLF line endings).
+(several SBML files use CRLF line endings). `hypotheses/clot/data/source/MANIFEST.json` records the
+source commit of the clot data and the sha256 of the workbook
+(4dbf82bfc2480876c33f9af09c20d8c326b21b82167179b24581c32ac97a442f) and of each CSV.

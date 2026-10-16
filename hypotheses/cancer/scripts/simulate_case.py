@@ -1,8 +1,8 @@
 """Case study BIOMD0000001023 Normal_cells: data, deposited model and returned alternatives.
 
-    .venv/bin/python hypotheses/scripts/simulate_case.py
+    .venv/bin/python hypotheses/cancer/scripts/simulate_case.py
 
-Reads hypotheses/data/unrecovered.json (extract_unrecovered.py) and the three m101-n40 samples
+Reads hypotheses/cancer/data/unrecovered.json (extract_unrecovered.py) and the three m101-n40 samples
 (runs/perturb-d/early/m101-n40/data/s8000{7,8,9}/BIOMD0000001023.npz). Reconstructs each
 replicate's initial condition from the sample's draw stream (meta.json: SeedSequence(seed)
 .spawn(20), child 9, x0 = base * (1 + U(-0.25, 0.25)), 40 kept draws, no failures) and checks a
@@ -10,7 +10,7 @@ scipy integration of the deposited model against the stored X. Then integrates, 
 initial conditions, the system with the Normal_cells equation replaced by each sample's returned
 model (Tumor_cells and Immune_cells equations deposited), on the observed window and on the
 deposited horizon (30 days), and evaluates the right-hand sides on the sample's rows.
-Imports neither pysr nor roadrunner. Writes hypotheses/data/case_1023.json.
+Imports neither pysr nor roadrunner. Writes hypotheses/cancer/data/case_1023.json.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ import numpy as np
 import sympy
 from scipy.integrate import solve_ivp
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
 from srcontrol.recovery import symbol_table  # noqa: E402
@@ -32,7 +32,7 @@ MID = "BIOMD0000001023"
 VAR = "Normal_cells"
 SAMPLES = ("s80007", "s80008", "s80009")
 DATA = ROOT / "runs/perturb-d/early/m101-n40/data"
-OUT = ROOT / "hypotheses/data/case_1023.json"
+OUT = ROOT / "hypotheses/cancer/data/case_1023.json"
 RTOL, ATOL = 1e-11, 1e-13
 
 
@@ -79,7 +79,7 @@ def main() -> int:
     dep = {q["variable"]: q["deposited_rhs"] for q in m["equations"]}
     base = np.array([1.0, 1.0, 1.22])  # SBML initialConcentration, data/models/BIOMD0000001023.xml
     pairs = {p["pool"]: p for p in json.loads(
-        (ROOT / "hypotheses/data/unrecovered.json").read_text())["pairs"] if p["model_id"] == MID}
+        (ROOT / "hypotheses/cancer/data/unrecovered.json").read_text())["pairs"] if p["model_id"] == MID}
     f_dep, v_dep = rhs_funcs(species, [dep[s] for s in species])
     t_full = np.linspace(0.0, float(m["stop"]), 1601)
     t_win = t_full[:101]

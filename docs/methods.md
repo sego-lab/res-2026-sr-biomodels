@@ -255,9 +255,9 @@ comparison levels from the stored per-pair records, without refitting.
 
 The 14 pairs that the control does not recover under V5lex were re-derived from
 `runs/perturb-d/v5lex/pairs.jsonl` (configuration m101-n40, verdict false) by
-`hypotheses/scripts/extract_unrecovered.py`, which repeats the candidate refit, selection, output step
+`hypotheses/cancer/scripts/extract_unrecovered.py`, which repeats the candidate refit, selection, output step
 and class with the functions of `srcontrol/perturb_d_v5lex.py` and keeps the refitted coefficients
-(`hypotheses/data/unrecovered.json`). Selected skeleton, loss, class and verdict reproduce the stored
+(`hypotheses/cancer/data/unrecovered.json`). Selected skeleton, loss, class and verdict reproduce the stored
 record at 14 of 14 pairs. Each returned equation was screened in order: (1) the rate is finite and
 sign-consistent for non-negative states; (2) its structural difference from the deposited equation
 names a mechanism, not a series expansion or a rearrangement near equilibrium; (3) the same reading is
@@ -265,16 +265,16 @@ returned in more than one sample. Pairs failing (1) or (2) are excluded; pairs p
 not (3) are secondary.
 
 One case, the normal-cell equation N of BIOMD0000001023 (Alharbi and Rambely 2020, Mathematics
-8:1285), was analysed further. `hypotheses/scripts/simulate_case.py` reconstructs the initial
+8:1285), was analysed further. `hypotheses/cancer/scripts/simulate_case.py` reconstructs the initial
 conditions from each sample's draw stream (child 9, kept draws 0-39, no failures), integrates the
 deposited system and the system with the returned N equation with scipy LSODA (rtol 1e-11,
 atol 1e-13) on the window and on 201 times over [0, 30] days, and evaluates the right-hand sides on
-the stored rows (`hypotheses/data/case_1023.json`). The deviation of the returned equation from the
+the stored rows (`hypotheses/cancer/data/case_1023.json`). The deviation of the returned equation from the
 exact deposited right-hand side was compared row by row with the central-difference error
 (target minus exact dN/dt), by correlation and least-squares slope through the origin. The leading
 central-difference error is (h^2/6) d^3N/dt^3. The structural elements of the returned alternatives
 were then compared with experimental literature, each record checked against PubMed or the publisher
-record (`hypotheses/data/literature.json`); a modelling paper counts only where it fits a named
+record (`hypotheses/cancer/data/literature.json`); a modelling paper counts only where it fits a named
 experimental data set. No fit was run in the follow-up.
 
 ## 10. Software and provenance

@@ -5,9 +5,9 @@ BIOMD0000001023 normal cells N) as standalone SVG files.
 
 ROOT defaults to the archive root (parent of figures/); OUT defaults to figures/out/.
 Inputs, relative to ROOT:
-    hypotheses/data/case_1023.json    stored states, simulations, estimator-error rows
-    hypotheses/data/unrecovered.json  refitted coefficients of the returned equations, V5lex class
-    hypotheses/data/literature.json   coefficients of alternative A3 (key "A3")
+    hypotheses/cancer/data/case_1023.json    stored states, simulations, estimator-error rows
+    hypotheses/cancer/data/unrecovered.json  refitted coefficients of the returned equations, V5lex class
+    hypotheses/cancer/data/literature.json   coefficients of alternative A3 (key "A3")
 Outputs:
     fig10_case1023_states.svg            states of sample s80008, deposited and A1 simulations
     fig11_case1023_estimator_error.svg   returned-model deviation against estimator error
@@ -34,7 +34,7 @@ E = html.escape
 SPEC = ["Normal_cells", "Tumor_cells", "Immune_cells"]
 SYM = {"Normal_cells": "N", "Tumor_cells": "T", "Immune_cells": "I"}
 
-# Light-theme values of the report stylesheet (hypotheses/scripts/style.css, :root).
+# Light-theme values of the report stylesheet (hypotheses/cancer/scripts/style.css, :root).
 COLOURS = {
     "surface": "#fbfbfa", "ink": "#111414", "ink-2": "#4c524f", "muted": "#7c837f",
     "accent": "#0f5f6b", "s1": "#2a78d6", "s2": "#eb6834", "s3": "#1baf7a", "s4": "#eda100",
@@ -55,7 +55,7 @@ PAD = 8
 def load(root: Path):
     """Read the three data files and set the derived quantities used by the figure functions."""
     global U, C, LIT, PAIRS, CASE, S, A1, a1, K1, A1r, A1g, A1e, A2, A2p, A3, DEP, DEPb, NLO, NHI
-    here = root / "hypotheses"
+    here = root / "hypotheses" / "cancer"
     U = json.loads((here / "data/unrecovered.json").read_text())
     C = json.loads((here / "data/case_1023.json").read_text())
     LIT = json.loads((here / "data/literature.json").read_text())
@@ -321,7 +321,7 @@ FIGURES = [
 def main():
     here = Path(__file__).resolve().parent
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--root", type=Path, default=here.parent, help="archive root holding hypotheses/data/")
+    ap.add_argument("--root", type=Path, default=here.parent, help="archive root holding hypotheses/cancer/data/")
     ap.add_argument("--out", type=Path, default=here / "out", help="output directory")
     a = ap.parse_args()
     load(a.root.resolve())

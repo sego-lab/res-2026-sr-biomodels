@@ -1,6 +1,7 @@
-"""Draw matplotlib versions of report figures 6, 9 and 10 + 12 from the archived data.
+"""Draw matplotlib versions of report figures 6, 9 and 10 + 12, and the clot-study donor figure,
+from the archived data.
 
-Figures (key: output stem; adapted from the SVG in figures/out/)
+Figures (key: output stem; the first three adapted from the SVG in figures/out/)
 
   fig06     fig06_axis_recovery_by_level         from fig06_axis_loss_by_level.svg. Fraction of
             (sample, equation) pairs recovered under V5lex at each level of the six degradation
@@ -9,6 +10,8 @@ Figures (key: output stem; adapted from the SVG in figures/out/)
             12 reported and comparison levels, split into data-limited (D) and search-limited (S).
   fig10_12  fig10_12_case1023_states_and_rates   fig10_case1023_states.svg (panels a-d) and
             fig12_case1023_percapita_rates.svg (panels e, f) combined into one figure.
+  clot      clot_donor_fits                      hypotheses/clot: each donor's TEG record, the published
+            model, and the candidate structure(s) with coefficients refitted to that donor.
 
 Usage, from the archive root (uv builds .venv from pyproject.toml and uv.lock on first use):
 
@@ -44,6 +47,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
@@ -119,6 +123,10 @@ SERIES = {
     "A2": {"color": PALETTE["s3"], "linestyle": (0, (1, 1.6))},
     "A3": {"color": PALETTE["s4"], "linestyle": (0, (6, 2, 1.5, 2))},
     "stored_data": {"color": PALETTE["ink_2"]},
+    "published": {"color": PALETTE["s1"], "linestyle": "-"},              # clot: published model
+    "candidate": {"color": PALETTE["s2"], "linestyle": (0, (4, 2.5))},    # clot: candidates, in order
+    "candidate_2": {"color": PALETTE["s3"], "linestyle": (0, (1, 1.6))},
+    "candidate_3": {"color": PALETTE["s4"], "linestyle": (0, (6, 2, 1.5, 2))},
     "v5lex": {"color": PALETTE["s1"]},
     "data_limited": {"color": PALETTE["s1"]},
     "search_limited": {"color": PALETTE["s2"]},
@@ -196,9 +204,10 @@ AXIS_VARIABLE = {  # x-axis label of each axis panel (fig06)
 AXIS_SUMMARY = "runs/perturb-d/axes/{axis}/summary.json"
 REPLICATES = "runs/perturb-d/control/m101-n40/reps/summary.json"
 LOST_CLASSES = "runs/perturb-d/axes/gap/class_counts.json"
-CASE_1023 = "hypotheses/data/case_1023.json"
-UNRECOVERED = "hypotheses/data/unrecovered.json"
-LITERATURE = "hypotheses/data/literature.json"
+CASE_1023 = "hypotheses/cancer/data/case_1023.json"
+UNRECOVERED = "hypotheses/cancer/data/unrecovered.json"
+LITERATURE = "hypotheses/cancer/data/literature.json"
+CLOT_FITS = "hypotheses/clot/data/donor_fits.json"
 
 
 def read_json(root: Path, rel: str) -> dict:
@@ -315,6 +324,23 @@ def load_case1023(root: Path) -> dict:
         "A2_s80009_max_rel_diff": a2_spread,
         "A3": lit["A3"],
     }
+
+
+def load_clot(root: Path) -> dict:
+    """Clot study, ten donors: measured TEG amplitude, the published model, and the candidate
+    structures refitted to each donor (hypotheses/clot/scripts/summarize.py).
+
+    Returns {"t": (179,), "candidates": [{"id", "name", "class", "N"}, ...],
+             "donors": [{"donor", "y", "published": {"y", "r2", "k1", "k2", "k3"},
+                         "candidates": {id: {"y", "r2", "c"}}}, ...]}
+    """
+    d = read_json(root, CLOT_FITS)
+    donors = []
+    for row in d["donors"]:
+        donors.append({"donor": row["donor"], "y": np.array(row["y"]),
+                       "published": {**row["published"], "y": np.array(row["published"]["y"])},
+                       "candidates": {k: {**v, "y": np.array(v["y"])} for k, v in row["candidates"].items()}})
+    return {"t": np.array(d["t"]), "candidates": d["candidates"], "donors": donors}
 
 
 # =============================================================================================
@@ -611,6 +637,72 @@ def draw_fig10_12(fig: Figure, d: dict) -> None:
     ], ncols=2)
 
 
+def structure_tex(name: str) -> str:
+    """A structure name such as '1 + v + y*v' as math text 'v' = c_0 + c_1 v + c_2 y v'."""
+    terms = []
+    for k, term in enumerate(name.split(" + ")):
+        powers = re.findall(r"([yvu])(?:\*\*(\d+))?", term)
+        monomial = " ".join(f"{s}^{{{p}}}" if p else s for s, p in powers)
+        terms.append(f"c_{{{k}}}" + (f" {monomial}" if monomial else ""))
+    return "$v' = " + " + ".join(terms) + "$"
+
+
+def draw_clot(fig: Figure, d: dict) -> None:
+    """Clot study: one panel per donor with the measured TEG record, the published model and the
+    candidate structures, each candidate with its coefficients refitted to that donor.
+
+    The published model is k3 y'' + y' = k1 u(t - k2) with the donor's published k1, k2, k3; every
+    model is integrated over the donor's CAT curve u from y = 0.25 mm, y' = 0 at the first sample.
+    Lower right of each panel: R-squared of each model against the measured record. All panels
+    share one amplitude scale.
+    """
+    # ---- constants for this figure -----------------------------------------------------------
+    data_every = 3                  # plot every 3rd of the 179 samples
+    xlim, xticks = (0, 60), [0, 20, 40, 60]
+    ylim, yticks = (0, 80), [0, 20, 40, 60, 80]
+    # R-squared key in the empty lower right of each panel (axes coordinates): a line sample of
+    # each model beside its value, the published model on top
+    key_x = (0.595, 0.69)           # line sample
+    value_x = 0.995                 # right edge of the values
+    row_y0, row_dy = 0.04, 0.07     # lowest row, row spacing
+    styles = ("candidate", "candidate_2", "candidate_3")
+    # ------------------------------------------------------------------------------------------
+    cands = d["candidates"][: len(styles)]
+    names = ["candidate"] if len(cands) == 1 else [f"candidate {k + 1}" for k in range(len(cands))]
+    t = d["t"]
+    axs = fig.subplots(2, 5, sharex=True, sharey=True)
+    for i, (ax, row) in enumerate(zip(axs.flat, d["donors"])):
+        ax.scatter(t[::data_every], row["y"][::data_every], s=5, linewidths=0, zorder=2, **SERIES["stored_data"])
+        ax.plot(t, row["published"]["y"], zorder=3, **SERIES["published"])
+        for c, style in zip(cands, styles):
+            ax.plot(t, row["candidates"][c["id"]]["y"], zorder=4, **SERIES[style])
+        models = [("published", row["published"]["r2"])]
+        models += [(style, row["candidates"][c["id"]]["r2"]) for c, style in zip(cands, styles)]
+        for k, (style, r2) in enumerate(reversed(models)):
+            yy = row_y0 + k * row_dy
+            ax.plot(key_x, (yy, yy), transform=ax.transAxes, clip_on=False, **SERIES[style])
+            ax.text(value_x, yy, f"{r2:.4f}", transform=ax.transAxes, ha="right", va="center",
+                    fontsize=FONT["note_size"], color=PALETTE["ink_2"])
+        ax.text(value_x, row_y0 + len(models) * row_dy, "$R^2$", transform=ax.transAxes, ha="right",
+                va="center", fontsize=FONT["note_size"], color=PALETTE["muted"])
+        ax.set_xlim(*xlim)
+        ax.set_xticks(xticks)
+        ax.set_ylim(*ylim)
+        ax.set_yticks(yticks)
+        panel_title(ax, "abcdefghij"[i], f"Donor {row['donor']}")
+    for ax in axs[1]:
+        ax.set_xlabel("time (min)")
+    for ax in axs[:, 0]:
+        ax.set_ylabel("TEG amplitude (mm)")
+
+    legend_below(fig, [
+        Line2D([], [], marker="o", linestyle="none", markersize=3, markeredgewidth=0,
+               label="measured TEG amplitude (every 3rd sample)", **SERIES["stored_data"]),
+        series_line("published", "published model $k_3 y'' + y' = k_1 u(t - k_2)$, published $k_1, k_2, k_3$"),
+    ] + [series_line(style, f"{n}: $y' = v$, {structure_tex(c['name'])}, refitted per donor")
+         for n, c, style in zip(names, cands, styles)], ncols=1)
+
+
 # =============================================================================================
 # 5. REGISTRY: output stem, aspect ratio (height / width), loader and draw function per figure.
 # =============================================================================================
@@ -632,6 +724,7 @@ FIGURES = [
                (LOST_CLASSES,) + tuple(AXIS_SUMMARY.format(axis=a) for a in AXES)),
     FigureSpec("fig10_12", "fig10_12_case1023_states_and_rates", 1.18, load_case1023, draw_fig10_12,
                (CASE_1023, UNRECOVERED, LITERATURE)),
+    FigureSpec("clot", "clot_donor_fits", 0.66, load_clot, draw_clot, (CLOT_FITS,)),
 ]
 
 DEFAULT_WIDTH_IN = 7.0

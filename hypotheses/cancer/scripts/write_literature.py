@@ -1,20 +1,20 @@
-"""Write hypotheses/data/literature.json: the literature records and the assessment text.
+"""Write hypotheses/cancer/data/literature.json: the literature records and the assessment text.
 
-    .venv/bin/python hypotheses/scripts/write_literature.py
+    .venv/bin/python hypotheses/cancer/scripts/write_literature.py
 
 Every citation below was retrieved from PubMed on 2026-10-05 (get_article_metadata: PMID, PMCID,
 DOI, authors, journal, volume, pages and abstract). A finding taken from full text rather than the
 abstract was checked against the PMC full text (Flanagan 2021 PMC7615049, Yum 2021 PMC7614896,
 Zhou 2018 PMC7377352, Budhu 2010 PMC2812553). Quotes are verbatim from those records. Reads
-hypotheses/data/unrecovered.json for the coefficients of the front candidate A3.
+hypotheses/cancer/data/unrecovered.json for the coefficients of the front candidate A3.
 """
 import json
 import re
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-U = json.loads((ROOT / "hypotheses/data/unrecovered.json").read_text())
-OUT = ROOT / "hypotheses/data/literature.json"
+ROOT = Path(__file__).resolve().parents[3]
+U = json.loads((ROOT / "hypotheses/cancer/data/unrecovered.json").read_text())
+OUT = ROOT / "hypotheses/cancer/data/literature.json"
 
 p7 = next(p for p in U["pairs"] if p["model_id"] == "BIOMD0000001023" and p["pool"] == "s80007")
 a3 = next(f for f in p7["front"] if f["n_params"] == 5 and f["node_count"] == 17)

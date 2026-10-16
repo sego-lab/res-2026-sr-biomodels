@@ -132,12 +132,30 @@ python -m srcontrol.perturb_d_gap_classes write            # axes/gap/class_coun
 `runs/perturb-d/axes/generation.json` lists every level directory; `ladder.json` in each axis
 directory gives the level values; `score-index.json` lists the score files.
 
-## 8. Follow-up analysis of unrecovered pairs (`hypotheses/data/`)
+## 8. Follow-up analysis of unrecovered pairs (`hypotheses/cancer/data/`)
 
 ```bash
-python hypotheses/scripts/extract_unrecovered.py           # unrecovered.json (14 pairs, refitted coefficients)
-python hypotheses/scripts/simulate_case.py                 # case_1023.json (BIOMD0000001023, scipy LSODA)
-python hypotheses/scripts/write_literature.py              # literature.json (literature records)
+python hypotheses/cancer/scripts/extract_unrecovered.py           # unrecovered.json (14 pairs, refitted coefficients)
+python hypotheses/cancer/scripts/simulate_case.py                 # case_1023.json (BIOMD0000001023, scipy LSODA)
+python hypotheses/cancer/scripts/write_literature.py              # literature.json (literature records)
+```
+
+## 9. Clot study (`hypotheses/clot/`)
+
+Separate environment (`hypotheses/clot/requirements.txt`, PySR 1.5.10); `<py>` is its interpreter.
+Design and results: `hypotheses/clot/README.md`.
+
+```bash
+python hypotheses/clot/scripts/fetch_data.py                      # data/source/: Dataset7 workbook, CSVs, MANIFEST.json
+<py> hypotheses/clot/scripts/published_model.py                   # published_model.json
+<py> hypotheses/clot/scripts/run_pysr.py discovery --seeds 20     # pysr_discovery.json (200 PySR runs)
+<py> hypotheses/clot/scripts/run_pysr.py delay                    # pysr_delay.json (750 PySR runs)
+<py> hypotheses/clot/scripts/delay_recovery.py                    # delay_recovery.json
+<py> hypotheses/clot/scripts/structures.py                        # structures.json
+<py> hypotheses/clot/scripts/refit.py --workers 8                 # refits.json
+<py> hypotheses/clot/scripts/summarize.py                         # summary.json, donor_fits.json
+<py> hypotheses/clot/scripts/write_literature.py                  # literature.json
+uv run figures/mpl/make_figures.py --only clot                    # figures/mpl/out/clot_donor_fits.{png,svg}
 ```
 
 ## Fit plans
