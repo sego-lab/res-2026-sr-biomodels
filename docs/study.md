@@ -6,6 +6,11 @@ Definitions (model set, pairs, estimator, search, recovery tests, classes, loss)
 given as mass action / saturating (MA / SAT). The recovery criterion is at least 52 of 69 MA and at
 least 32 of 42 SAT pairs (more than 0.75 of each class).
 
+Sections 2 to 11 report the early-window study (`runs/perturb-d/`, control m101-n40, central-difference
+target) and its follow-up. Sections 12 to 16 report the full-window study (`runs/perturb-e/`, control
+fd8-m201, finite-difference targets of order up to 8 on the full period [0, stop]), which uses the
+same model set, samples' draw stream, search c13 and V5lex test.
+
 ## 1. Reference points from earlier work
 
 None was re-run. The first two used a previous ten-model set (38 equations, 114 pairs: 66 MA,
@@ -244,3 +249,164 @@ carrying capacity is measured in five studies, contradicting A1. A2, read as the
 the saturation (N << K_T), is defensible as a hypothesis; A1 is not. The data cannot discriminate any
 alternative from the deposited equation; the discriminating measurement is the per-normal-cell loss
 rate at fixed tumor load across a 10^2 to 10^3-fold range of normal-cell density.
+
+## 12. Full-window candidates with higher-order finite-difference targets
+
+**Question.** Does a configuration that samples the full period [0, stop] at far fewer than 1601
+times meet the criterion when the target is a finite difference of order p > 2 on the sample's own
+times?
+
+**Design.** Candidate times are uniform on [0, stop] and a subset of the 1601-point grid. Round 1:
+M = 101 (grid indices 0, 16, ..., 1600), N = 40. Round 2: M = 201 (indices 0, 8, ..., 1600), N = 20;
+its samples are the first 20 replicates of round 1 at the round-2 times. P = 25 in both rounds. The
+target is the order-p finite difference on the sample's own times (methods section 11.2),
+p in {2, 4, 6, 8}; rows t_0 and t_1 of each replicate are dropped (3960 and 3980 rows per equation).
+Stage (a), no fits: target error and its structure for every p. Orders carried to fitting: among
+p in {4, 6, 8} whose saturating median e is below that of p = 2, the two with the smallest saturating
+median e. Stage (b): fits (c13, 4 restarts per sample) of p = 2 and the carried orders at M = 101, and
+of the carried orders at M = 201, each scored by V5lex with its own thresholds.
+
+**Data.** `runs/perturb-e/control/` (`pilot.json`, `pilot-r1.json`, `m201/pilot.json`,
+`diagnostics/drop_leading.json`, `fd<p>-t2/`, `fd<p>-m201/`, `v5lex/`, `summary.json`); source
+samples `source/` (N = 40, all 1601 times) and `m201/source/` (N = 20).
+
+**Result.** Stage (a), median e (MA / SAT):
+
+| Grid, rows | p = 2 | p = 4 | p = 6 | p = 8 | 1601-time reference |
+|---|---|---|---|---|---|
+| M = 101, t_1..t_100 | 4.03e-2 / 2.22e-2 | 5.35e-3 / 1.97e-3 | 2.86e-3 / 4.41e-4 | 1.37e-3 / 3.64e-4 | 1.53e-4 / 9.29e-5 |
+| M = 101, t_2..t_100 | 1.78e-2 / 2.77e-2 | 4.65e-3 / 1.92e-3 | 1.69e-3 / 3.92e-4 | 4.73e-4 / 1.88e-4 | 1.07e-4 / 1.12e-4 |
+| M = 201, t_2..t_200 | 8.84e-3 / 5.88e-3 | 7.80e-4 / 1.51e-4 | 5.18e-5 / 1.97e-5 | 3.20e-5 / 1.88e-5 | 1.40e-4 / 9.44e-5 |
+
+The 1601-time reference is the second-order difference on the same replicates' 1601-time states at
+the same retained times; it is reported only and is never a target. Orders 8 and 6 were carried in
+every stage-(a) record. On rows t_1..t_100 the residual of the higher orders concentrates at t_1:
+median share of the squared residual 0.915 at p = 8 (0.477 at p = 2; 0.01 for an even spread). With t_1
+dropped the order-8 median e falls from 7.87e-4 to 2.89e-4 (`diagnostics/drop_leading.json`), and the
+fitted candidates use rows from t_2. The operator check (polynomial exactness to 1e-9 of scale and
+stencil indices inside the grid) passed for every p on both grids.
+
+| Candidate | M, N | Rows per equation | V5lex MA / SAT | Per sample (overall) | Criterion |
+|---|---|---|---|---|---|
+| fd2-t2 | 101, 40 | 3960 | 55 / 18 | 23 / 25 / 25 | no |
+| fd8-t2 | 101, 40 | 3960 | 59 / 30 | 30 / 29 / 30 | no |
+| fd6-t2 | 101, 40 | 3960 | 59 / 26 | 28 / 28 / 29 | no |
+| fd8-m201 | 201, 20 | 3980 | 60 / 37 | 32 / 32 / 33 | yes |
+| fd6-m201 | 201, 20 | 3980 | 60 / 37 | 33 / 31 / 33 | yes |
+
+No M = 101 candidate reaches the saturating bar (best 30 of 42). Both M = 201 candidates meet the
+criterion with margins 9 (MA) and 6 (SAT) above the bars minus one; they agree in verdict and class at
+109 of 111 pairs. Unrecovered pairs by class: fd2-t2 22 D, 16 S; fd8-t2 10 D, 12 S; fd8-m201 6 D, 8 S;
+F and O are 0 at every candidate. BIOMD0000000292 draws / failures / kept trajectories: 48 / 8 / 40,
+48 / 8 / 40, 43 / 3 / 40 (round 1) and 22 / 2 / 20, 27 / 7 / 20, 23 / 3 / 20 (round 2); every other
+model had no failure.
+
+## 13. Adopted control: fd8-m201
+
+M = 201 uniform times on [0, stop] (grid indices 0, 8, ..., 1600), N = 20, P = 25, order-8 finite
+difference on the sample's own 201 times (9-point stencils), rows t_2..t_200 (3980 rows per equation).
+It was chosen on 2026-10-17 from the two passing candidates; its median e is 2.39e-5 overall and
+1.88e-5 saturating, against 4.28e-5 and 1.97e-5 for fd6-m201. V5lex 97 of 111 (60 / 37; per sample
+32 / 32 / 33).
+
+The 14 unrecovered pairs belong to 5 equations: BIOMD0000000292 ATP (D on all three samples),
+BIOMD0000001023 Normal_cells (D, three samples), BIOMD0000000413 auxinTIR1 (S, three samples),
+BIOMD0000001023 Immune_cells (S, three samples) and BIOMD0000000900 C (S on s80007 and s80008).
+
+Per-pair reference quantities, frozen before any level was generated: median L_dep 5.71e-10,
+L* 5.71e-10, L_dep / L* 1.02 (maximum 2.01); TAU_C = e at all 111 pairs (none at the 1.49e-8 floor),
+median 2.39e-5 (3.36e-6 to 9.87e-3).
+
+Replicate fits at random_state j + 10 r + 100 m, m = 1, 2 (24 fits): V5lex 98 (60 / 38) and 95 (60 / 35)
+beside 97; mean 96.67, sd 1.53, range 3.
+
+**Data.** `runs/perturb-e/control/adopted.json`, `fd8-m201/thresholds.json`, `fd8-m201/reps/`
+(`summary.json`), `v5lex/m201/pairs.jsonl` (config_id fd8-m201).
+
+## 14. Six perturbation axes relative to fd8-m201
+
+**Question.** Relative to fd8-m201, how far does each single change of the data reduce recovery?
+
+**Design.** One property of the control changed per level (methods section 11.5): replicate count N
+(the first N of the control's 20 replicates), amplitude P = 25/d, measurement-time count M (M uniform
+times on [0, stop] that are a subset of the control's 201 times), measurement noise sigma, observation
+window (201 uniform times on [0, stop/d]) and estimator step q (the 9-point stencil spaced q stop/200).
+Ladders were declared from no-fit pilots before any level was fitted; 45 levels × 12 fits; level
+score V5lex with the level's own floor and the control's TAU_C; loss = 1 - count / 97.
+
+**Data.** `runs/perturb-e/axes/<axis>/` (`ladder.json`, `pilot/`, one directory per level,
+`summary.json`); `runs/perturb-e/axes/generation.json`.
+
+**Result.** V5lex count of 111 and loss, mildest level first; (c) comparison, (r) reported level.
+
+| Axis (control) | Levels: count, loss |
+|---|---|
+| N (20) | 15: 97, 0.000; 10: 98, -0.010; 6: 96, 0.010; 4: 99, -0.021; 3: 95, 0.021; 2 (c): 94, 0.031; 1 (r): 90, 0.072 |
+| d, P = 25/d (1) | 2: 97, 0.000; 4: 91, 0.062; 8: 95, 0.021; 16 (c): 90, 0.072; 32 (r): 86, 0.113; 128: 92, 0.052; 500: 91, 0.062 |
+| M (201) | 101: 88, 0.093; 51: 67, 0.309; 41: 61, 0.371; 26: 45, 0.536; 21 (c): 34, 0.649; 11 (r): 17, 0.825; 9: 6, 0.938 |
+| Noise sigma (0) | 2^-14: 95, 0.021; 2^-12: 82, 0.155; 2^-10: 70, 0.278; 2^-9: 66, 0.320; 2^-8: 60, 0.381; 2^-7 (c): 43, 0.557; 2^-5 (r): 7, 0.928; 2^-1: 1, 0.990 |
+| Window d, [0, stop/d] (1) | 2: 99, -0.021; 4: 103, -0.062; 8: 100, -0.031; 16 (c): 103, -0.062; 32 (r): 97, 0.000; 62.5: 104, -0.072; 250: 102, -0.052; 1000: 97, 0.000 |
+| Step q, spacing q stop/200 (1) | 2: 88, 0.093; 3: 79, 0.186; 4: 76, 0.216; 6: 67, 0.309; 8: 56, 0.423; 12 (c): 39, 0.598; 16 (r): 20, 0.794; 25: 7, 0.928 |
+
+Three axes cross 0.75: M (between 21 and 11), noise (between 2^-7 and 2^-5) and step (between 12 and
+16). Replicate count, amplitude and window do not reach 0.75 at their range limits (N = 1, d = 500,
+d = 1000); their reported level is the level with the largest loss (for the window, the milder of the
+tied levels d = 32 and d = 1000). Every M below 201 and the step q = 2 miss the saturating bar
+(M = 101 and q = 2 both 58 / 30). N = 4 and N = 3 give 99 and 95, against the control replicate range
+95 to 98. Every window level recovers 97 to 104 pairs; MA rises from 60 to 63 to 66 and SAT ranges
+from 31 to 40. On the amplitude axis the loss is not monotone in d (d = 128 and d = 500 recover 92 and
+91, d = 32 recovers 86). Median e rises from 2.92e-4 (M = 101) to 0.96 (M = 11), from 7.7e-3
+(sigma = 2^-14) to 1.00 (sigma = 2^-1) and from 6.6e-4 (q = 2) to 0.78 (q = 25); on the N, amplitude
+and window axes it stays between 1.6e-5 and 4.5e-5 (control 2.39e-5).
+
+## 15. Gap analysis by V5lex outcome class, full-window axes
+
+**Data.** `runs/perturb-e/axes/gap/class_counts.json`.
+
+**Result.** 462 lost pairs at the 12 reported and comparison levels (231 MA, 231 SAT): 400 D, 62 S,
+0 F, 0 O; each carries one class (ambiguous count 0; 2 pairs with a condition not evaluable from the
+stored quantities, recorded D).
+
+| Level (reported / comparison) | Lost | D | S | Median L* of lost pairs |
+|---|---|---|---|---|
+| N = 1 / 2 | 9 / 4 | 3 / 0 | 6 / 4 | 2.24e-9 / 3.03e-8 |
+| d = 32 / 16 | 11 / 7 | 1 / 0 | 10 / 7 | 1.07e-9 / 7.17e-10 |
+| M = 11 / 21 | 80 / 63 | 73 / 51 | 7 / 12 | 0.407 / 0.0372 |
+| sigma = 2^-5 / 2^-7 | 90 / 54 | 90 / 49 | 0 / 5 | 0.951 / 0.523 |
+| window d = 32 / 16 | 7 / 2 | 7 / 1 | 0 / 1 | 9.97e-9 / 6.34e-10 |
+| q = 16 / 12 | 77 / 58 | 72 / 53 | 5 / 5 | 0.201 / 0.133 |
+
+On the M, noise and step axes almost all lost pairs are D, with median L* of 0.037 to 0.95: the
+refitted deposited skeleton leaves part of the target variance unexplained, and another skeleton with
+no more coefficients fits as well. On the N and amplitude axes most lost pairs are S, with median L*
+of 7.2e-10 to 3.0e-8: the deposited skeleton fits closely and the search did not return it. The 7 pairs lost at window d = 32 are saturating D pairs (BIOMD0000001047 delta1 on three samples
+and delta2 on two, BIOMD0000000891 w on two).
+
+## 16. Literature evaluation of the equations unrecovered at fd8-m201
+
+**Question.** Is any alternative equation selected for an unrecovered equation supported by
+published measurements of the modelled process?
+
+**Design.** Scope: the 5 equations with an unrecovered pair at fd8-m201 and every distinct
+V5lex-selected skeleton of those pairs (11 alternatives; the recorded D witnesses equal the selected
+skeletons). Each alternative receives one verdict under a rule fixed before the search (methods
+section 11.7). Sources were retrieved from PubMed and publisher pages; each citation carries its PMID
+or DOI, a quoted passage and the reading. The 22 cited (source, passage) pairs were re-retrieved and
+matched (22 of 22).
+
+**Data.** `runs/perturb-e/literature/` (`alternatives.json`, `eq/<model>__<variable>.json`,
+`evaluation.json`, `citation_check.json`).
+
+**Result.** 8 contradicted, 3 not supported, 0 supported, 0 insufficient.
+
+| Equation (class, pairs) | Alternatives: verdicts | Basis (PMID) |
+|---|---|---|
+| BIOMD0000000292 ATP (D, 3) | a1, a2: contradicted | a1 has no NADPH term, while the NADPH and redox dependence of photophosphorylation is measured (1746, 24408259); a2 has no X term, while the phosphoribulokinase rate depends on ribulose 5-phosphate (16667433, 1645355, 8626451) |
+| BIOMD0000001023 Normal_cells (D, 3) | a1, a2, a3: contradicted | none has zero net growth at a finite normal-cell density with T = I = 0, while normal human and hamster cells arrest at a saturation density in culture (9326449, 3531217, 1171694) |
+| BIOMD0000000413 auxinTIR1 (S, 3) | a1, a2, a3: contradicted | a1 and a2 contain no TIR1 term and a3 no term in which TIR1 and auxin enter jointly, while auxin binding is eliminated without TIR1/AFB and saturable in auxin with TIR1 present (15917797, 22466420, 22246322) |
+| BIOMD0000001023 Immune_cells (S, 3) | a1, a2: not supported | the sources report tumour-immune data but no evidence for the selected forms (8186756, 16140967, 28397821) |
+| BIOMD0000000900 C (S, 2) | a1: not supported | tumour growth-law studies compare eight growth laws on measured growth curves; none fits or attributes data to the rational per-capita form (25167199, 25081547) |
+
+Limits: much of the evidence is read from abstracts; several publisher pages returned HTTP 403; the
+Normal_cells verdicts rest on in vitro cultures. No search, threshold, count, verdict or class of the
+recovery test changes.

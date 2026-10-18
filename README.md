@@ -2,7 +2,7 @@
 
 Archive of a 2026 study on the recovery of published ordinary differential equation (ODE)
 right-hand sides from synthetic time-series data by symbolic regression (PySR), for ten models
-from the BioModels database, together with a follow-up analysis of the equations that were not
+from the BioModels database, together with follow-up analyses of the equations that were not
 recovered, and a separate study of a published clot-strength model fitted to measured donor data
 (`hypotheses/clot/`). The archive contains the input data, the output data, and the code and
 metadata that produce the output data from the input data. The output data are stored as computed;
@@ -33,6 +33,18 @@ The sequence of experiments is:
    outcome class.
 7. A follow-up analysis of the 14 pairs the control configuration does not recover, with a case
    study of BIOMD0000001023 and a comparison with published experimental evidence.
+
+A second, full-window study (`runs/perturb-e/`) keeps the full period [0, stop] and replaces the
+central difference by finite-difference targets of order p on the sample's own times:
+
+8. Candidate controls at M = 101 (N = 40) and M = 201 (N = 20) on [0, stop], orders p in {2, 4, 6, 8}
+   screened without fits and the carried orders fitted; the M = 201, order-8 candidate fd8-m201
+   (V5lex 60 / 37) adopted as the control. No M = 101 candidate reaches the saturating bar.
+9. Six one-at-a-time perturbations of fd8-m201 (replicate count, amplitude, measurement-time count,
+   measurement noise, observation window, estimator step) and replicate fits of the control.
+10. A classification of the lost pairs by V5lex outcome class.
+11. A literature evaluation of the 11 alternative equations selected for the 5 equations that
+    fd8-m201 does not recover.
 
 `docs/study.md` gives each experiment's design, data location and results. `docs/methods.md`
 gives the methods. `docs/pipeline.md` gives the commands that produce each output.
@@ -66,24 +78,32 @@ of those that hold across donors with published experimental evidence.
 | `runs/perturb-d/control/` | Control configuration m101-n40: frozen thresholds, replicate fits and scores | output |
 | `runs/perturb-d/axes/` | Six degradation axes: one directory per axis, one per level; `generation.json`, `score-index.json`, `gap/` | output |
 | `hypotheses/cancer/data/` | Follow-up analysis data: unrecovered pairs, BIOMD0000001023 case, literature records | output |
+| `runs/perturb-e/control/` | Full-window study, candidate controls: source samples (`source/`, `m201/source/`), stage (a) pilots (`pilot.json`, `pilot-r1.json`, `m201/pilot.json`), leading-row diagnostic (`diagnostics/`), candidate directories `fd<p>`, `fd<p>-t2`, `fd<p>-m201` (samples, fits, scores, target error), V5lex records (`v5lex/`), `summary.json`, `adopted.json`, frozen thresholds and replicate fits of fd8-m201 | output |
+| `runs/perturb-e/axes/` | Six perturbation axes relative to fd8-m201: per axis `ladder.json`, `pilot/`, one directory per level, `summary.json`; `generation.json`; `gap/class_counts.json` | output |
+| `runs/perturb-e/literature/` | Literature evaluation of the alternatives selected for the equations unrecovered at fd8-m201: `alternatives.json`, `eq/`, `evaluation.json`, `citation_check.json` | output |
 | `hypotheses/clot/data/source/` | Clot study input: the publication's Dataset7 workbook and one CSV per sheet, with `MANIFEST.json` | input |
 | `hypotheses/clot/data/` | Clot study output: PySR fronts, structures, per-donor refits, summary, literature records, figure data | output |
-| `srcontrol/` | Python package: sampling, derivative estimation, fitting wrappers, scoring, V5lex test, summaries | code |
+| `srcontrol/` | Python package: sampling, derivative estimation, fitting wrappers, scoring, V5lex test, summaries (`perturb_e_*.py`: the full-window study) | code |
 | `hypotheses/cancer/scripts/` | Follow-up analysis scripts | code |
 | `hypotheses/clot/scripts/` | Clot study scripts; environment pins in `hypotheses/clot/requirements.txt` | code |
-| `scripts/` | Local fit driver and fit plans (per-fit random state, sample and equations) | code, metadata |
-| `figures/` | Scripts that draw the report figures from the archived data; output in `figures/out/`. `figures/mpl/`: matplotlib versions of figures 6, 9 and 10 + 12, and the clot-study donor figure; output in `figures/mpl/out/` (not tracked) | code |
+| `scripts/` | Local fit driver and fit plans (per-fit random state, sample and equations; `perturb-e-*.jsonl` for the full-window study) | code, metadata |
+| `figures/` | Scripts that draw the report figures from the archived data; output in `figures/out/`. Figures 1, 3 and 5 to 9 plot the full-window study, figures 2 and 4 the early-window study's screen and weak-form pilot, figures 10 to 12 the follow-up case. `figures/mpl/`: matplotlib versions of figures 6, 9 and 10 + 12, and the clot-study donor figure; output in `figures/mpl/out/` (not tracked) | code |
 | `environment/` | Python package pins and setup notes | metadata |
 | `docs/` | Methods, study account, pipeline; two method notes cited by the code and outputs (`gap_report.md`, `identifiability.md`) | documentation |
 
-The directory names `perturb-b`, `perturb-c` and `perturb-d` denote two predecessor studies and
-this study. They are kept because the code addresses files by these paths.
+The directory names `perturb-b` and `perturb-c` denote two predecessor studies, `perturb-d` the
+early-window study and `perturb-e` the full-window study. They are kept because the code addresses
+files by these paths.
 
 ## Naming conventions
 
 - Configuration identifiers: `m<M>-n<N>-d<d>` (screen; amplitude P = 25/d per cent) and
   `m<M>-n<N>` (early window, P = 25 per cent). The reference configuration is
   `cd-p25-n10-m1601-no_t0_thin` (central difference, P = 25, N = 10, M = 1601, first time dropped).
+- Full-window candidates: `fd<p>` (order p, M = 101, N = 40, rows t_1..t_100; stage (a) records
+  only, not fitted), `fd<p>-t2` (M = 101, N = 40, rows t_2..t_100) and `fd<p>-m201` (M = 201, N = 20,
+  rows t_2..t_200). Full-window axis levels: `n<N>`, `d<d>` (amplitude), `m<M>`, `sigma<sigma>`,
+  `d<d>` (window, under `axes/window/`) and `q<q>`.
 - Sample directories: `data/s<seed>/` holds one `.npz` file per model for the eight models of
   `data/models.json`; `data-bm/s<seed>/` holds BIOMD0000001047 and BIOMD0000000900. Each `.npz`
   has fields `t` (times), `X` (replicates x times x species), `dXdt` (estimated derivatives) and
@@ -104,7 +124,7 @@ this study. They are kept because the code addresses files by these paths.
    `python -m srcontrol.perturb_c_models_pin verify`.
 3. Run the pipeline steps in the order given in `docs/pipeline.md`: sample generation,
    target-error files, fits (`scripts/run_fit_plan.py`), scoring, V5lex test, axis summaries, gap
-   classes, follow-up analysis.
+   classes, follow-up analysis; section 10 there gives the full-window study.
 4. Draw the figures: `python figures/make_figures_main.py` and
    `python figures/make_figures_followup.py` (report figures, SVG, in `figures/out/`), and
    `uv run figures/mpl/make_figures.py` (matplotlib versions of figures 6, 9 and 10 + 12, and the

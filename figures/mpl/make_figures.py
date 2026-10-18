@@ -4,8 +4,8 @@ from the archived data.
 Figures (key: output stem; the first three adapted from the SVG in figures/out/)
 
   fig06     fig06_axis_recovery_by_level         from fig06_axis_loss_by_level.svg. Fraction of
-            (sample, equation) pairs recovered under V5lex at each level of the six degradation
-            axes, in place of the loss 1 - count / 97. The earlier-rule curves are not drawn.
+            (sample, equation) pairs recovered under V5lex at each level of the six perturbation
+            axes relative to the control fd8-m201, in place of the loss 1 - count / 97.
   fig09     fig09_lost_pair_classes              from fig09_lost_pair_classes.svg. Lost pairs at the
             12 reported and comparison levels, split into data-limited (D) and search-limited (S).
   fig10_12  fig10_12_case1023_states_and_rates   fig10_case1023_states.svg (panels a-d) and
@@ -188,22 +188,23 @@ def apply_theme() -> None:
 # 2. DATA: read the archived run files. Each loader returns plain dicts and lists.
 # =============================================================================================
 
-AXES = ("n", "p", "m", "noise", "window", "estimator")  # the six degradation axes, figure order
+AXES = ("n", "p", "m", "noise", "window", "estimator")  # the six perturbation axes, figure order
 AXIS_NAME = {"n": "Replicate count", "p": "Initial-condition amplitude", "m": "Measurement-time count",
-             "noise": "Measurement noise", "window": "Observation window", "estimator": "Central-difference step"}
+             "noise": "Measurement noise", "window": "Observation window", "estimator": "Estimator step"}
 AXIS_SYMBOL = {"n": "N", "p": "d", "m": "M", "noise": r"$\sigma$", "window": "d", "estimator": "q"}
 AXIS_VARIABLE = {  # x-axis label of each axis panel (fig06)
-    "n": "N (trajectories per model)",
+    "n": "N (replicates per model)",
     "p": "d (amplitude P = 25/d per cent)",
-    "m": r"M (times on [0, 100 $\Delta t_c$])",
+    "m": "M (times on [0, stop])",
     "noise": r"$\sigma$ (relative state noise)",
-    "window": r"d (window [0, 100 $\Delta t_c$ / d])",
-    "estimator": r"q = h / $\Delta t_c$",
+    "window": "d (window [0, stop / d])",
+    "estimator": r"q (stencil spacing q $\cdot$ stop / 200)",
 }
 
-AXIS_SUMMARY = "runs/perturb-d/axes/{axis}/summary.json"
-REPLICATES = "runs/perturb-d/control/m101-n40/reps/summary.json"
-LOST_CLASSES = "runs/perturb-d/axes/gap/class_counts.json"
+CONTROL_ID = "fd8-m201"  # adopted control of the full-window study (runs/perturb-e/control/adopted.json)
+AXIS_SUMMARY = "runs/perturb-e/axes/{axis}/summary.json"
+REPLICATES = "runs/perturb-e/control/fd8-m201/reps/summary.json"
+LOST_CLASSES = "runs/perturb-e/axes/gap/class_counts.json"
 CASE_1023 = "hypotheses/cancer/data/case_1023.json"
 UNRECOVERED = "hypotheses/cancer/data/unrecovered.json"
 LITERATURE = "hypotheses/cancer/data/literature.json"
@@ -220,7 +221,7 @@ def read_json(root: Path, rel: str) -> dict:
 def load_axes(root: Path) -> dict:
     """Pooled V5lex counts of every axis level, the control count, and the control replicates.
 
-    Returns {"n_pairs": 111, "replicates": [97, 100, 100],
+    Returns {"n_pairs": 111, "replicates": [97, 98, 95],
              "axes": {axis: {"control_count", "reported", "comparison",
                              "levels": [{"name", "value", "count"}, ...]}}}
     with levels ordered mildest to most severe.
@@ -239,6 +240,7 @@ def load_axes(root: Path) -> dict:
             assert abs(lv["loss"] - (1 - count / ctl)) < 1e-9, (axis, name)
             n_pairs.add(lv["n_pairs"])
             levels.append({"name": name, "value": lv["value"], "count": count})
+        assert s["control"]["config_id"] == CONTROL_ID, (axis, s["control"]["config_id"])
         out["axes"][axis] = {"control_count": ctl, "reported": s["reported_level"],
                              "comparison": s["comparison_level"], "levels": levels}
     assert len(n_pairs) == 1, n_pairs
@@ -395,8 +397,8 @@ FIG06_FRACTION_OF = "pairs"
 def draw_fig06(fig: Figure, d: dict) -> None:
     """Fraction recovered against level, six axes in a 2 x 3 grid (adapted from figure 6).
 
-    Each panel: the control m101-n40 at "ctl" (hollow), then the levels mildest to most severe.
-    The band is the control's replicate range (97 to 100 counts). The dashed line is the reporting
+    Each panel: the control fd8-m201 at "ctl" (hollow), then the levels mildest to most severe.
+    The band is the control's replicate range (95 to 98 counts). The dashed line is the reporting
     threshold, a count of 0.25 x the control count (loss 0.75): the reported level (ring) is the
     mildest level at or below it, the comparison level (square) the next milder one.
     """
@@ -444,7 +446,7 @@ def draw_fig06(fig: Figure, d: dict) -> None:
     legend_below(fig, [
         Line2D([], [], marker="o", markeredgewidth=0, label="V5lex, level", **SERIES["v5lex"]),
         Line2D([], [], marker="o", linestyle="none", color=PALETTE["background"], markeredgecolor=PALETTE["ink_2"],
-               markeredgewidth=LINE["marker_edge"], label="control m101-n40 (ctl)"),
+               markeredgewidth=LINE["marker_edge"], label=f"control {CONTROL_ID} (ctl)"),
         Patch(facecolor=PALETTE["accent"], alpha=LINE["band_alpha"], label=f"control replicate range ({min(reps)} to {max(reps)})"),
         Line2D([], [], marker="o", linestyle="none", markersize=LINE["ring"] * 0.8, markerfacecolor="none",
                markeredgecolor=PALETTE["accent"], markeredgewidth=LINE["marker_edge"] + 0.3, label="reported level"),
@@ -467,7 +469,7 @@ def draw_fig09(fig: Figure, d: dict) -> None:
     # ---- constants for this figure -----------------------------------------------------------
     bar_height = 0.72
     group_gap = 0.5            # extra space (in rows) between axis groups
-    xmax = 70                  # count axis upper limit (largest bar: 55 pairs)
+    xmax = 70                  # count axis upper limit (largest bar: 53 pairs)
     xticks = range(0, 61, 10)
     role_text = {"reported": "reported", "comparison": "comparison"}
     # ------------------------------------------------------------------------------------------
@@ -506,7 +508,7 @@ def draw_fig09(fig: Figure, d: dict) -> None:
         ax.set_xlim(0, xmax)
         ax.set_xticks(list(xticks))
         ax.tick_params(axis="y", length=0)
-        ax.set_xlabel("lost relative to the control m101-n40")
+        ax.set_xlabel(f"lost relative to the control {CONTROL_ID}")
         ax.set_title(title)
     axs[0].set_yticks(ypos, ylabels)
     axs[0].invert_yaxis()  # first row at the top (shared y axis: applies to both panels)

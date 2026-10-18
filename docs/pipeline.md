@@ -5,7 +5,7 @@ command runs from the archive root with the Python environment of `environment/R
 (`python` below). Each output JSON file records the command that wrote it in its `command` or
 `commands` field; this file collects them. Placeholders: `<config>` a configuration identifier,
 `<axis>` one of `n`, `p`, `m`, `noise`, `window`, `estimator`, `<level>` a level directory under
-`runs/perturb-d/axes/<axis>/`.
+`runs/perturb-d/axes/<axis>/` (sections 2 to 8) or `runs/perturb-e/axes/<axis>/` (section 10).
 
 Processes that simulate SBML models (libroadrunner) and processes that run PySR are separate; the
 commands below respect this.
@@ -170,8 +170,76 @@ drivers under `runs/perturb-d/early/local/` and `runs/perturb-d/weak/local/` (on
 configuration); `run_fit_plan.py` runs each recorded command in its own process. The archived fit
 directories hold `run_meta.json`, `hof/*.json` and `pysr/*/hall_of_fame.csv`; PySR checkpoints
 were not kept. To re-run a plan in place, move the existing output directories first.
+`perturb-e-control.jsonl` (60 units: round 1 fd2-t2, fd8-t2, fd6-t2; round 2 fd8-m201, fd6-m201) and
+`perturb-e-axes.jsonl` (540 level units and 24 control-replicate units) are the plans of the
+full-window study; their units ran with the same per-unit process as `scripts/fit_unit.py`.
 
-## 9. Figures (`figures/out/`)
+## 10. Full-window study (`runs/perturb-e/`)
+
+Methods: `docs/methods.md` section 11; results: `docs/study.md` sections 12 to 16. Each generator
+refuses to overwrite its outputs; to re-run a step in place, move its outputs first.
+
+Candidate controls, round 1 (M = 101, N = 40) and round 2 (M = 201, N = 20):
+
+```bash
+python -m srcontrol.perturb_e_control source         # control/source/: N = 40 per seed and model, all 1601 times (roadrunner)
+python -m srcontrol.perturb_e_control candidate --p 2  # control/fd2/: p = 2 samples, rows t_1..t_100
+python -m srcontrol.perturb_e_pilot run              # control/pilot.json: stage (a) on rows t_1..t_100; fd2 target error; fd4, fd6, fd8
+PYTHONPATH=. python runs/perturb-e/control/diagnostics/drop_leading.py   # control/diagnostics/drop_leading.json: e with the first rows dropped
+python -m srcontrol.perturb_e_pilot_r1 run           # control/pilot-r1.json: stage (a) on rows t_2..t_100; fd<p>-t2 directories
+python -m srcontrol.perturb_e_m201 source            # control/m201/source/: N = 20 at the 201 times (roadrunner)
+python -m srcontrol.perturb_e_m201 pilot             # control/m201/pilot.json: stage (a) at M = 201, rows t_2..t_200
+python -m srcontrol.perturb_e_m201 candidates        # control/fd<p>-m201/ for the carried orders
+python scripts/run_fit_plan.py --plan scripts/fit-plans/perturb-e-control.jsonl   # 60 fit units (PySR)
+# own-threshold scores: python -m srcontrol.pooled_score and python -m srcontrol.perturb_c_bm_score per
+# candidate (score/, score-bm/; argument lists in each pooled_score.json "command")
+python -m srcontrol.perturb_e_v5lex score            # control/v5lex/pairs.jsonl, scores.json (round 1)
+python -m srcontrol.perturb_e_v5lex score-m201       # control/v5lex/m201/pairs.jsonl, scores.json (round 2)
+python -m srcontrol.perturb_e_summary                # control/summary.json
+python -m srcontrol.perturb_e_adopt                  # control/adopted.json, control/fd8-m201/thresholds.json
+```
+
+Replicate fits of the control and the six axes:
+
+```bash
+python -m srcontrol.perturb_e_axes pilot             # axes/<axis>/pilot/ for n, m, noise, estimator
+python -m srcontrol.perturb_e_axes_int pilot --axis p
+python -m srcontrol.perturb_e_axes_int pilot --axis window
+python -m srcontrol.perturb_e_ladders                # axes/<axis>/ladder.json (declared before any level exists)
+python -m srcontrol.perturb_e_axes_gen run           # every level of every ladder, target-error files, axes/generation.json
+python scripts/run_fit_plan.py --plan scripts/fit-plans/perturb-e-axes.jsonl      # 540 level units and 24 control-replicate units (PySR)
+python -m srcontrol.perturb_e_level_score score --level runs/perturb-e/axes/<axis>/<level>   # per level: score/, score-bm/, v5lex/
+python -m srcontrol.perturb_e_replicate_score score --rep 1
+python -m srcontrol.perturb_e_replicate_score score --rep 2
+python -m srcontrol.perturb_e_replicate_score summary     # control/fd8-m201/reps/summary.json
+python -m srcontrol.perturb_e_axis_summary --axis <axis>  # axes/<axis>/summary.json
+python -m srcontrol.perturb_e_gap_classes write           # axes/gap/class_counts.json
+```
+
+`perturb_e_axes_gen run` calls `perturb_e_axes write --axis <n|m|noise|estimator> --value <v>` and
+`perturb_e_axes_int generate --axis <p|window> --d <d> --level <name>` with the generation command
+recorded in each ladder level.
+
+Literature evaluation of the equations unrecovered at fd8-m201:
+
+```bash
+python -m srcontrol.perturb_e_literature extract     # literature/alternatives.json (11 alternatives of 5 equations)
+python -m srcontrol.perturb_e_literature assemble    # literature/evaluation.json from literature/eq/*.json
+```
+
+The per-equation records `literature/eq/<model>__<variable>.json` (searches with date, query and hit
+count; sources with PMID or DOI, quoted passage and reading; verdicts) and `literature/citation_check.json`
+(the second retrieval of every cited passage) were written during the evaluation from retrieved
+PubMed and publisher text; no script produces them. `assemble` checks them against
+`alternatives.json`.
+
+Re-checks run on the archived files: `perturb_e_summary`, `perturb_e_axis_summary` (six axes),
+`perturb_e_gap_classes write`, `perturb_e_replicate_score summary` and `perturb_e_literature assemble`
+reproduce the archived outputs in every field except times and script hashes; `perturb_e_level_score
+score --level runs/perturb-e/axes/n/n1 --out <new directory>` reproduces the stored verdict, class and
+selected skeleton at 111 of 111 pairs and the pooled count 56 / 34.
+
+## 11. Figures (`figures/out/`)
 
 ```bash
 python figures/make_figures_main.py

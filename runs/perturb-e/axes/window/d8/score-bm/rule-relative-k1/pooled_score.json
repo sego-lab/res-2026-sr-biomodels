@@ -1,0 +1,1989 @@
+{
+  "command": "python -m srcontrol.pooled_score --pool runs/perturb-e/axes/window/d8/fits-bm/c13-rs7-s80007 runs/perturb-e/axes/window/d8/fits-bm/c13-rs17-s80007 runs/perturb-e/axes/window/d8/fits-bm/c13-rs27-s80007 runs/perturb-e/axes/window/d8/fits-bm/c13-rs37-s80007 --pool runs/perturb-e/axes/window/d8/fits-bm/c13-rs8-s80008 runs/perturb-e/axes/window/d8/fits-bm/c13-rs18-s80008 runs/perturb-e/axes/window/d8/fits-bm/c13-rs28-s80008 runs/perturb-e/axes/window/d8/fits-bm/c13-rs38-s80008 --pool runs/perturb-e/axes/window/d8/fits-bm/c13-rs9-s80009 runs/perturb-e/axes/window/d8/fits-bm/c13-rs19-s80009 runs/perturb-e/axes/window/d8/fits-bm/c13-rs29-s80009 runs/perturb-e/axes/window/d8/fits-bm/c13-rs39-s80009 --out runs/perturb-e/axes/window/d8/score-bm/rule-relative-k1 --thresholds runs/perturb-e/axes/window/d8/data-bm/target_error.json --selection-rule relative --k 1.0 --thresholds-key-by-seed --models BIOMD0000001047 BIOMD0000000900",
+  "manifest_hash": "593e745c4bed98659ea0a8b84efa70644ce796f19121e8d8102f99f5fa5668f4",
+  "verify_manifest": {
+    "exit_code": 0,
+    "output": "data/ matches MANIFEST.json: 22 files, manifest_hash 593e745c4bed98659ea0a8b84efa70644ce796f19121e8d8102f99f5fa5668f4",
+    "manifest_hash": "593e745c4bed98659ea0a8b84efa70644ce796f19121e8d8102f99f5fa5668f4"
+  },
+  "config": {
+    "name": "c13",
+    "sha256_file": "3d0c7485ea4c8a614a539ddfee104bccb0ba95b931dae0daa50d89502824d4bc",
+    "sha256_canonical_json": "087ccb7ff6e45ec493c158115eccfa59622899304ce27a66c02a9caeab467c72"
+  },
+  "n_pools": 3,
+  "n_runs": 12,
+  "rule": {
+    "pooling": "srcontrol.pool.pooled_front over the member runs' stored hall_of_fame rows per (sample, equation), members in restart order (order within --pool)",
+    "selection": "srcontrol.score.select_exact_floor on the pooled front: lowest complexity among rows with stored, unpruned pooled loss / var(y) <= max(1e-20, k L_dep) per (sample, equation) with k = 1.0 (L_dep from runs/perturb-e/axes/window/d8/data-bm/target_error.json) (ties to lower loss), var(y) the population variance of the fitted target over all rows of the shared sample; the pysr_best row of the pooled front if no row qualifies",
+    "output_step": "on the selected row only: srcontrol.gap_report.prune_negligible (TAU_L relative RMS, cumulative against the unpruned tree), then canonical-form truncation of terms with contribution < TAU_L (coefficients kept); if pruning raises the tree stays unpruned, if truncation raises the output is the pruned expression, if the pruned expression does not convert the output is the selected expression; reads the candidate, the variable mapping and the sample only, never deposited_rhs",
+    "verdict_with": "srcontrol.recovery.recovered(output, deposited_rhs), the unchanged README scorer",
+    "verdict_without": "srcontrol.score.score_equation (rule exact_floor) on the selected row",
+    "false_positive_check": "for equations counted with the output step: relative RMS of the output against deposited_rhs on the sample, flagged above TAU_L"
+  },
+  "tau_detect": null,
+  "exact_floor_relative_mse": null,
+  "thresholds": {
+    "mode": "per (sample, equation)",
+    "selection_floor_rel_mse": null,
+    "selection_floor_source": "--thresholds runs/perturb-e/axes/window/d8/data-bm/target_error.json, --selection-rule relative, --k 1.0",
+    "tau": null,
+    "tau_source": "TAU_L per (sample, equation) from runs/perturb-e/axes/window/d8/data-bm/target_error.json",
+    "no_scalar_reduction": "FLOOR_L and TAU_L are applied per (sample, equation) and are not reduced to a scalar aggregate",
+    "selection_rule": "relative",
+    "selection_floor_definition": "max(1e-20, k L_dep) per (sample, equation) with k = 1.0 (L_dep from runs/perturb-e/axes/window/d8/data-bm/target_error.json)",
+    "k": 1.0,
+    "thresholds_json": "runs/perturb-e/axes/window/d8/data-bm/target_error.json",
+    "thresholds_json_manifest_hash": "593e745c4bed98659ea0a8b84efa70644ce796f19121e8d8102f99f5fa5668f4",
+    "thresholds_level_dir": "runs/perturb-e/axes/window/d8/data-bm",
+    "thresholds_rule_definitions": {
+      "e": "||y - f_dep(X)|| / ||y|| over all rows of the sample; y = dXdt of the equation's variable as stored in the sample, X = states as stored in the sample, f_dep = deposited_rhs",
+      "FLOOR_L": "max(1e-20, 4 e^2 mean(y^2) / var(y)), var(y) population variance (srcontrol.score.target_variance); equals max(1e-20, 4 L_dep), L_dep = mean((y - f_dep(X))^2) / var(y)",
+      "TAU_L": "max(1.49e-8, e)",
+      "use": "srcontrol.pooled_score and srcontrol.gap_report with the project thresholds FLOOR_C and TAU_C: FLOOR_C and TAU_C are computed once from the updated perturb-c control's target error by this rule (FLOOR_L, TAU_L per (sample, equation)), frozen before any axis level is scored, and used unchanged at every level, in the scorer's false-positive check as well as in the gap report.",
+      "scope": "perturb-c: control candidates and every measured axis level; e is a measurement and a threshold input, and feeds no estimator, no level generator, no ladder choice and no loss statistic."
+    },
+    "keying": {
+      "mode": "sample root seed",
+      "option": "--thresholds-key-by-seed",
+      "seed_source": "the 'seed' field of each sample's meta.json",
+      "thresholds_file_sample_seeds": {
+        "runs/perturb-e/axes/window/d8/data-bm/s80007": 80007,
+        "runs/perturb-e/axes/window/d8/data-bm/s80008": 80008,
+        "runs/perturb-e/axes/window/d8/data-bm/s80009": 80009
+      },
+      "scored_sample_seeds": {
+        "runs/perturb-e/axes/window/d8/data-bm/s80007": 80007,
+        "runs/perturb-e/axes/window/d8/data-bm/s80008": 80008,
+        "runs/perturb-e/axes/window/d8/data-bm/s80009": 80009
+      },
+      "note": "entries of the thresholds file are resolved by root seed, not by sample directory path; this field is absent when they are resolved by resolved sample directory path, which is the default"
+    },
+    "n_pairs": 21,
+    "statistics": {
+      "selection_floor_rel_mse": {
+        "n": 21,
+        "min": 6.538271593899555e-10,
+        "median": 1.8009050464071299e-09,
+        "max": 3.5264157227058123e-09
+      },
+      "tau": {
+        "n": 21,
+        "min": 1.2577954661781109e-05,
+        "median": 1.5954265770904152e-05,
+        "max": 3.2415849581711386e-05
+      },
+      "FLOOR_L": {
+        "n": 21,
+        "min": 2.615308637559822e-09,
+        "median": 7.2036201856285194e-09,
+        "max": 1.4105662890823243e-08
+      },
+      "TAU_L": {
+        "n": 21,
+        "min": 1.2577954661781109e-05,
+        "median": 1.5954265770904152e-05,
+        "max": 3.2415849581711386e-05
+      },
+      "e": {
+        "n": 21,
+        "min": 1.2577954661781109e-05,
+        "median": 1.5954265770904152e-05,
+        "max": 3.2415849581711386e-05
+      },
+      "L_dep": {
+        "n": 21,
+        "min": 6.538271593899555e-10,
+        "median": 1.8009050464071299e-09,
+        "max": 3.5264157227058123e-09
+      }
+    },
+    "defaults": {
+      "EXACT_FLOOR_REL_MSE": 1e-20,
+      "TAU_DETECT": 1.4901161193847656e-08
+    },
+    "applied_in": "selection rule; output step (prune_negligible and the canonical-form truncation); the scorer's false-positive check"
+  },
+  "models": {
+    "model_ids": [
+      "BIOMD0000001047",
+      "BIOMD0000000900"
+    ],
+    "equation_counts": {
+      "overall": 7,
+      "mass_action": 0,
+      "saturating": 7
+    }
+  },
+  "counts_note": "counts overall/mass_action/saturating out of 7/0/7",
+  "counts_per_pool": {
+    "s80007": {
+      "without": {
+        "overall": 7,
+        "mass_action": 0,
+        "saturating": 7
+      },
+      "with": {
+        "overall": 7,
+        "mass_action": 0,
+        "saturating": 7
+      }
+    },
+    "s80008": {
+      "without": {
+        "overall": 7,
+        "mass_action": 0,
+        "saturating": 7
+      },
+      "with": {
+        "overall": 7,
+        "mass_action": 0,
+        "saturating": 7
+      }
+    },
+    "s80009": {
+      "without": {
+        "overall": 7,
+        "mass_action": 0,
+        "saturating": 7
+      },
+      "with": {
+        "overall": 7,
+        "mass_action": 0,
+        "saturating": 7
+      }
+    }
+  },
+  "minimum_over_pools": {
+    "without": {
+      "overall": 7,
+      "mass_action": 0,
+      "saturating": 7
+    },
+    "with": {
+      "overall": 7,
+      "mass_action": 0,
+      "saturating": 7
+    }
+  },
+  "minimum_note": "minimum over the pools, each column independently",
+  "json": "runs/perturb-e/axes/window/d8/score-bm/rule-relative-k1/pooled_score.json",
+  "pools": [
+    {
+      "pool": "s80007",
+      "sample_seed": 80007,
+      "sample_path": "runs/perturb-e/axes/window/d8/data-bm/s80007",
+      "thresholds_per_pair": {
+        "mode": "per (sample, equation)",
+        "selection_rule": "relative",
+        "k": 1.0,
+        "thresholds_json": "runs/perturb-e/axes/window/d8/data-bm/target_error.json",
+        "n_pairs": 7,
+        "statistics": {
+          "selection_floor_rel_mse": {
+            "n": 7,
+            "min": 6.723441542453582e-10,
+            "median": 1.8009050464071299e-09,
+            "max": 3.272247516900942e-09
+          },
+          "tau": {
+            "n": 7,
+            "min": 1.3070877117591454e-05,
+            "median": 1.5426564858845944e-05,
+            "max": 3.235497885981578e-05
+          },
+          "FLOOR_L": {
+            "n": 7,
+            "min": 2.689376616981433e-09,
+            "median": 7.2036201856285194e-09,
+            "max": 1.3088990067603773e-08
+          },
+          "TAU_L": {
+            "n": 7,
+            "min": 1.3070877117591454e-05,
+            "median": 1.5426564858845944e-05,
+            "max": 3.235497885981578e-05
+          },
+          "e": {
+            "n": 7,
+            "min": 1.3070877117591454e-05,
+            "median": 1.5426564858845944e-05,
+            "max": 3.235497885981578e-05
+          },
+          "L_dep": {
+            "n": 7,
+            "min": 6.723441542453582e-10,
+            "median": 1.8009050464071299e-09,
+            "max": 3.272247516900942e-09
+          }
+        }
+      },
+      "members": [
+        {
+          "run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs7-s80007",
+          "restart": 0,
+          "random_state": 7,
+          "sample_seed": 80007,
+          "sample_path": "runs/perturb-e/axes/window/d8/data-bm/s80007",
+          "config": "c13",
+          "config_sha256_file": "3d0c7485ea4c8a614a539ddfee104bccb0ba95b931dae0daa50d89502824d4bc",
+          "fit_status": "complete",
+          "fit_manifest_hash": "593e745c4bed98659ea0a8b84efa70644ce796f19121e8d8102f99f5fa5668f4",
+          "fit_errors": []
+        },
+        {
+          "run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs17-s80007",
+          "restart": 1,
+          "random_state": 17,
+          "sample_seed": 80007,
+          "sample_path": "runs/perturb-e/axes/window/d8/data-bm/s80007",
+          "config": "c13",
+          "config_sha256_file": "3d0c7485ea4c8a614a539ddfee104bccb0ba95b931dae0daa50d89502824d4bc",
+          "fit_status": "complete",
+          "fit_manifest_hash": "593e745c4bed98659ea0a8b84efa70644ce796f19121e8d8102f99f5fa5668f4",
+          "fit_errors": []
+        },
+        {
+          "run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs27-s80007",
+          "restart": 2,
+          "random_state": 27,
+          "sample_seed": 80007,
+          "sample_path": "runs/perturb-e/axes/window/d8/data-bm/s80007",
+          "config": "c13",
+          "config_sha256_file": "3d0c7485ea4c8a614a539ddfee104bccb0ba95b931dae0daa50d89502824d4bc",
+          "fit_status": "complete",
+          "fit_manifest_hash": "593e745c4bed98659ea0a8b84efa70644ce796f19121e8d8102f99f5fa5668f4",
+          "fit_errors": []
+        },
+        {
+          "run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs37-s80007",
+          "restart": 3,
+          "random_state": 37,
+          "sample_seed": 80007,
+          "sample_path": "runs/perturb-e/axes/window/d8/data-bm/s80007",
+          "config": "c13",
+          "config_sha256_file": "3d0c7485ea4c8a614a539ddfee104bccb0ba95b931dae0daa50d89502824d4bc",
+          "fit_status": "complete",
+          "fit_manifest_hash": "593e745c4bed98659ea0a8b84efa70644ce796f19121e8d8102f99f5fa5668f4",
+          "fit_errors": []
+        }
+      ],
+      "random_states": [
+        7,
+        17,
+        27,
+        37
+      ],
+      "totals": {
+        "overall": 7,
+        "mass_action": 0,
+        "saturating": 7
+      },
+      "counts_without": {
+        "overall": 7,
+        "mass_action": 0,
+        "saturating": 7
+      },
+      "counts_with": {
+        "overall": 7,
+        "mass_action": 0,
+        "saturating": 7
+      },
+      "exact_floor_branches": {
+        "floor": 7,
+        "pysr_best_fallback": 0
+      },
+      "n_outputs_modified": 0,
+      "gained_by_output_step": [],
+      "lost_by_output_step": [],
+      "false_positive_flagged": [],
+      "check_prune_differences": [],
+      "check_truncate_differences": [],
+      "errors": [],
+      "equations": [
+        {
+          "model_id": "BIOMD0000001047",
+          "variable": "delta1",
+          "kinetic_class": "saturating",
+          "thresholds_applied": {
+            "selection_floor_rel_mse": 1.8009050464071299e-09,
+            "tau": 3.232105726537417e-05,
+            "rule": "relative",
+            "k": 1.0,
+            "FLOOR_L": 7.2036201856285194e-09,
+            "TAU_L": 3.232105726537417e-05,
+            "e": 3.232105726537417e-05,
+            "L_dep": 1.8009050464071299e-09,
+            "target_variance_thresholds_file": 0.0663007851472949
+          },
+          "target_variance": 0.0663007851472949,
+          "target_rows": 3980,
+          "member_front_sizes": {
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs7-s80007": 15,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs17-s80007": 15,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs27-s80007": 15,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs37-s80007": 15
+          },
+          "members_without_hof": [],
+          "pooled_front_size": 15,
+          "selected": {
+            "pooled_index": 4,
+            "source_run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs17-s80007",
+            "source_restart": 1,
+            "source_index": 4,
+            "complexity": 9,
+            "loss": 1.1905766467147394e-10,
+            "L": 1.7957202830550724e-09,
+            "branch": "floor",
+            "equation": "(0.009999592639269956 / ((x2 * x2) - -0.009994020243773707)) - x0",
+            "equation_named": "(0.009999592639269956 / ((notch1 * notch1) - -0.009994020243773707)) - delta1"
+          },
+          "without": {
+            "verdict": true,
+            "candidate_skeleton": "(p1*delta1*notch1**2 + p2*delta1 + p3) / (notch1**2 + p4)",
+            "deposited_skeleton": "(p1*delta1*notch1**2 + p2*delta1 + p3) / (notch1**2 + p4)",
+            "error": null
+          },
+          "output_step": {
+            "errors": [],
+            "check_prune_equals_gap_report": true,
+            "pruned_equation": "0.009999592639269956 / (x2 * x2 - -0.009994020243773707) - x0",
+            "pruned_named": "0.009999592639269956 / (notch1 * notch1 - -0.009994020243773707) - delta1",
+            "prune_change_rel_rms": 0.0,
+            "pruned_operands": [],
+            "check_truncate_equals_gap_report": true,
+            "truncated_terms": [],
+            "modified": false,
+            "output_expression": "(-delta1*notch1**2 - 9994020243773707*delta1/1000000000000000000 + 2499898159817489/250000000000000000)/(notch1**2 + 9994020243773707/1000000000000000000)"
+          },
+          "with": {
+            "verdict": true,
+            "output_skeleton": "(p1*delta1*notch1**2 + p2*delta1 + p3) / (notch1**2 + p4)",
+            "deposited_skeleton": "(p1*delta1*notch1**2 + p2*delta1 + p3) / (notch1**2 + p4)",
+            "error": null
+          },
+          "false_positive_check": {
+            "rel_rms_output_vs_deposited": 1.7425115654993725e-06,
+            "above_tau_detect": false,
+            "error": null
+          }
+        },
+        {
+          "model_id": "BIOMD0000001047",
+          "variable": "delta2",
+          "kinetic_class": "saturating",
+          "thresholds_applied": {
+            "selection_floor_rel_mse": 1.8048842834543781e-09,
+            "tau": 3.235497885981578e-05,
+            "rule": "relative",
+            "k": 1.0,
+            "FLOOR_L": 7.219537133817512e-09,
+            "TAU_L": 3.235497885981578e-05,
+            "e": 3.235497885981578e-05,
+            "L_dep": 1.8048842834543781e-09,
+            "target_variance_thresholds_file": 0.06239305612405951
+          },
+          "target_variance": 0.06239305612405951,
+          "target_rows": 3980,
+          "member_front_sizes": {
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs7-s80007": 15,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs17-s80007": 15,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs27-s80007": 14,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs37-s80007": 15
+          },
+          "members_without_hof": [],
+          "pooled_front_size": 14,
+          "selected": {
+            "pooled_index": 4,
+            "source_run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs37-s80007",
+            "source_restart": 3,
+            "source_index": 4,
+            "complexity": 9,
+            "loss": 1.1218026951299299e-10,
+            "L": 1.7979608065669816e-09,
+            "branch": "floor",
+            "equation": "(0.009999493104196386 / ((x3 * x3) - -0.009991882600490538)) - x1",
+            "equation_named": "(0.009999493104196386 / ((notch2 * notch2) - -0.009991882600490538)) - delta2"
+          },
+          "without": {
+            "verdict": true,
+            "candidate_skeleton": "(p1*delta2*notch2**2 + p2*delta2 + p3) / (notch2**2 + p4)",
+            "deposited_skeleton": "(p1*delta2*notch2**2 + p2*delta2 + p3) / (notch2**2 + p4)",
+            "error": null
+          },
+          "output_step": {
+            "errors": [],
+            "check_prune_equals_gap_report": true,
+            "pruned_equation": "0.009999493104196386 / (x3 * x3 - -0.009991882600490538) - x1",
+            "pruned_named": "0.009999493104196386 / (notch2 * notch2 - -0.009991882600490538) - delta2",
+            "prune_change_rel_rms": 0.0,
+            "pruned_operands": [],
+            "check_truncate_equals_gap_report": true,
+            "truncated_terms": [],
+            "modified": false,
+            "output_expression": "(-delta2*notch2**2 - 4995941300245269*delta2/500000000000000000 + 4999746552098193/500000000000000000)/(notch2**2 + 4995941300245269/500000000000000000)"
+          },
+          "with": {
+            "verdict": true,
+            "output_skeleton": "(p1*delta2*notch2**2 + p2*delta2 + p3) / (notch2**2 + p4)",
+            "deposited_skeleton": "(p1*delta2*notch2**2 + p2*delta2 + p3) / (notch2**2 + p4)",
+            "error": null
+          },
+          "false_positive_check": {
+            "rel_rms_output_vs_deposited": 2.000630841618509e-06,
+            "above_tau_detect": false,
+            "error": null
+          }
+        },
+        {
+          "model_id": "BIOMD0000001047",
+          "variable": "notch1",
+          "kinetic_class": "saturating",
+          "thresholds_applied": {
+            "selection_floor_rel_mse": 6.825528242394832e-10,
+            "tau": 1.4918395396674144e-05,
+            "rule": "relative",
+            "k": 1.0,
+            "FLOOR_L": 2.730211296957931e-09,
+            "TAU_L": 1.4918395396674144e-05,
+            "e": 1.4918395396674144e-05,
+            "L_dep": 6.825528242394832e-10,
+            "target_variance_thresholds_file": 0.012344861985337819
+          },
+          "target_variance": 0.012344861985337819,
+          "target_rows": 3980,
+          "member_front_sizes": {
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs7-s80007": 15,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs17-s80007": 15,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs27-s80007": 15,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs37-s80007": 15
+          },
+          "members_without_hof": [],
+          "pooled_front_size": 15,
+          "selected": {
+            "pooled_index": 4,
+            "source_run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs37-s80007",
+            "source_restart": 3,
+            "source_index": 4,
+            "complexity": 9,
+            "loss": 8.257781772214045e-12,
+            "L": 6.689245924354552e-10,
+            "branch": "floor",
+            "equation": "(x1 / (x1 - (-0.010000024401191696 / x1))) - x2",
+            "equation_named": "(delta2 / (delta2 - (-0.010000024401191696 / delta2))) - notch1"
+          },
+          "without": {
+            "verdict": true,
+            "candidate_skeleton": "(p1*delta2**2*notch1 + p2*delta2**2 + p3*notch1) / (delta2**2 + p4)",
+            "deposited_skeleton": "(p1*delta2**2*notch1 + p2*delta2**2 + p3*notch1) / (delta2**2 + p4)",
+            "error": null
+          },
+          "output_step": {
+            "errors": [],
+            "check_prune_equals_gap_report": true,
+            "pruned_equation": "x1 / (x1 - -0.010000024401191696 / x1) - x2",
+            "pruned_named": "delta2 / (delta2 - -0.010000024401191696 / delta2) - notch1",
+            "prune_change_rel_rms": 0.0,
+            "pruned_operands": [],
+            "check_truncate_equals_gap_report": true,
+            "truncated_terms": [],
+            "modified": false,
+            "output_expression": "(-delta2**2*notch1 + delta2**2 - 625001525074481*notch1/62500000000000000)/(delta2**2 + 625001525074481/62500000000000000)"
+          },
+          "with": {
+            "verdict": true,
+            "output_skeleton": "(p1*delta2**2*notch1 + p2*delta2**2 + p3*notch1) / (delta2**2 + p4)",
+            "deposited_skeleton": "(p1*delta2**2*notch1 + p2*delta2**2 + p3*notch1) / (delta2**2 + p4)",
+            "error": null
+          },
+          "false_positive_check": {
+            "rel_rms_output_vs_deposited": 2.110035081663286e-06,
+            "above_tau_detect": false,
+            "error": null
+          }
+        },
+        {
+          "model_id": "BIOMD0000001047",
+          "variable": "notch2",
+          "kinetic_class": "saturating",
+          "thresholds_applied": {
+            "selection_floor_rel_mse": 6.723441542453582e-10,
+            "tau": 1.5426564858845944e-05,
+            "rule": "relative",
+            "k": 1.0,
+            "FLOOR_L": 2.689376616981433e-09,
+            "TAU_L": 1.5426564858845944e-05,
+            "e": 1.5426564858845944e-05,
+            "L_dep": 6.723441542453582e-10,
+            "target_variance_thresholds_file": 0.012782423640936185
+          },
+          "target_variance": 0.012782423640936185,
+          "target_rows": 3980,
+          "member_front_sizes": {
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs7-s80007": 14,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs17-s80007": 15,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs27-s80007": 15,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs37-s80007": 15
+          },
+          "members_without_hof": [],
+          "pooled_front_size": 15,
+          "selected": {
+            "pooled_index": 4,
+            "source_run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs17-s80007",
+            "source_restart": 1,
+            "source_index": 4,
+            "complexity": 9,
+            "loss": 8.432292910620266e-12,
+            "L": 6.596787234946224e-10,
+            "branch": "floor",
+            "equation": "(x0 / ((0.010000023790690859 / x0) + x0)) - x3",
+            "equation_named": "(delta1 / ((0.010000023790690859 / delta1) + delta1)) - notch2"
+          },
+          "without": {
+            "verdict": true,
+            "candidate_skeleton": "(p1*delta1**2*notch2 + p2*delta1**2 + p3*notch2) / (delta1**2 + p4)",
+            "deposited_skeleton": "(p1*delta1**2*notch2 + p2*delta1**2 + p3*notch2) / (delta1**2 + p4)",
+            "error": null
+          },
+          "output_step": {
+            "errors": [],
+            "check_prune_equals_gap_report": true,
+            "pruned_equation": "x0 / (0.010000023790690859 / x0 + x0) - x3",
+            "pruned_named": "delta1 / (0.010000023790690859 / delta1 + delta1) - notch2",
+            "prune_change_rel_rms": 0.0,
+            "pruned_operands": [],
+            "check_truncate_equals_gap_report": true,
+            "truncated_terms": [],
+            "modified": false,
+            "output_expression": "(-delta1**2*notch2 + delta1**2 - 10000023790690859*notch2/1000000000000000000)/(delta1**2 + 10000023790690859/1000000000000000000)"
+          },
+          "with": {
+            "verdict": true,
+            "output_skeleton": "(p1*delta1**2*notch2 + p2*delta1**2 + p3*notch2) / (delta1**2 + p4)",
+            "deposited_skeleton": "(p1*delta1**2*notch2 + p2*delta1**2 + p3*notch2) / (delta1**2 + p4)",
+            "error": null
+          },
+          "false_positive_check": {
+            "rel_rms_output_vs_deposited": 2.1172488334185734e-06,
+            "above_tau_detect": false,
+            "error": null
+          }
+        },
+        {
+          "model_id": "BIOMD0000000900",
+          "variable": "C",
+          "kinetic_class": "saturating",
+          "thresholds_applied": {
+            "selection_floor_rel_mse": 8.026554470210667e-10,
+            "tau": 2.3370971564437217e-05,
+            "rule": "relative",
+            "k": 1.0,
+            "FLOOR_L": 3.2106217880842693e-09,
+            "TAU_L": 2.3370971564437217e-05,
+            "e": 2.3370971564437217e-05,
+            "L_dep": 8.026554470210667e-10,
+            "target_variance_thresholds_file": 0.028045395197566325
+          },
+          "target_variance": 0.028045395197566325,
+          "target_rows": 3980,
+          "member_front_sizes": {
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs7-s80007": 13,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs17-s80007": 14,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs27-s80007": 13,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs37-s80007": 15
+          },
+          "members_without_hof": [],
+          "pooled_front_size": 13,
+          "selected": {
+            "pooled_index": 10,
+            "source_run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs27-s80007",
+            "source_restart": 2,
+            "source_index": 10,
+            "complexity": 21,
+            "loss": 1.7246126361485888e-11,
+            "L": 6.149361148236714e-10,
+            "branch": "floor",
+            "equation": "(x0 * ((x2 / (x0 + 1.539045077398626)) + (-0.049939560740468875 + ((x1 / (2.000694743010609 + x0)) + (0.004921642223216123 * x0))))) * -1.0002814869105812",
+            "equation_named": "(C * ((T / (C + 1.539045077398626)) + (-0.049939560740468875 + ((B / (2.000694743010609 + C)) + (0.004921642223216123 * C))))) * -1.0002814869105812"
+          },
+          "without": {
+            "verdict": true,
+            "candidate_skeleton": "(p1*C**4 + p2*C**2*T + p3*C**3 + p4*B*C**2 + p5*C*T + p6*C**2 + p7*B*C + p8*C) / (C**2 + p9*C + p10)",
+            "deposited_skeleton": "(p1*C**4 + p2*C**2*T + p3*C**3 + p4*B*C**2 + p5*C*T + p6*C**2 + p7*B*C + p8*C) / (C**2 + p9*C + p10)",
+            "error": null
+          },
+          "output_step": {
+            "errors": [],
+            "check_prune_equals_gap_report": true,
+            "pruned_equation": "x0 * (x2 / (x0 + 1.539045077398626) + (-0.049939560740468875 + (x1 / (2.000694743010609 + x0) + 0.004921642223216123 * x0))) * -1.0002814869105812",
+            "pruned_named": "C * (T / (C + 1.539045077398626) + (-0.049939560740468875 + (B / (2.000694743010609 + C) + 0.004921642223216123 * C))) * -1.0002814869105812",
+            "prune_change_rel_rms": 0.0,
+            "pruned_operands": [],
+            "check_truncate_equals_gap_report": true,
+            "truncated_terms": [],
+            "modified": false,
+            "output_expression": "(-2500703717276453*B*C**2/2500000000000000 - 1924347873053385178837462176789*B*C/1250000000000000000000000000000 - 12307569002701305237963957851719*C**4/2500000000000000000000000000000000 + 16263690618309508740615430183757083991594355007*C**3/500000000000000000000000000000000000000000000000 - 2500703717276453*C**2*T/2500000000000000 + 202080030467869584348145588955703338330296808154996779856580377*C**2/1250000000000000000000000000000000000000000000000000000000000000 - 5003144780982087760523164889877*C*T/2500000000000000000000000000000 + 1538151524345042587207398663448205485611897371046442665853251*C/10000000000000000000000000000000000000000000000000000000000000)/(C**2 + 707947964081847*C/200000000000000 + 1539579697803893441424620011617/500000000000000000000000000000)"
+          },
+          "with": {
+            "verdict": true,
+            "output_skeleton": "(p1*C**4 + p2*C**2*T + p3*C**3 + p4*B*C**2 + p5*C*T + p6*C**2 + p7*B*C + p8*C) / (C**2 + p9*C + p10)",
+            "deposited_skeleton": "(p1*C**4 + p2*C**2*T + p3*C**3 + p4*B*C**2 + p5*C*T + p6*C**2 + p7*B*C + p8*C) / (C**2 + p9*C + p10)",
+            "error": null
+          },
+          "false_positive_check": {
+            "rel_rms_output_vs_deposited": 1.0962551322297266e-05,
+            "above_tau_detect": false,
+            "error": null
+          }
+        },
+        {
+          "model_id": "BIOMD0000000900",
+          "variable": "B",
+          "kinetic_class": "saturating",
+          "thresholds_applied": {
+            "selection_floor_rel_mse": 3.272247516900942e-09,
+            "tau": 1.3070877117591454e-05,
+            "rule": "relative",
+            "k": 1.0,
+            "FLOOR_L": 1.3088990067603773e-08,
+            "TAU_L": 1.3070877117591454e-05,
+            "e": 1.3070877117591454e-05,
+            "L_dep": 3.272247516900942e-09,
+            "target_variance_thresholds_file": 0.00018316827508031236
+          },
+          "target_variance": 0.00018316827508031236,
+          "target_rows": 3980,
+          "member_front_sizes": {
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs7-s80007": 14,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs17-s80007": 13,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs27-s80007": 14,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs37-s80007": 13
+          },
+          "members_without_hof": [],
+          "pooled_front_size": 14,
+          "selected": {
+            "pooled_index": 5,
+            "source_run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs17-s80007",
+            "source_restart": 1,
+            "source_index": 5,
+            "complexity": 13,
+            "loss": 3.98950881794554e-13,
+            "L": 2.1780566619390237e-09,
+            "branch": "floor",
+            "equation": "(((3.0001203002534047 - x1) / ((19.35638575635869 / x0) + 9.676699226918355)) - 0.09902091064515275) * x1",
+            "equation_named": "(((3.0001203002534047 - B) / ((19.35638575635869 / C) + 9.676699226918355)) - 0.09902091064515275) * B"
+          },
+          "without": {
+            "verdict": true,
+            "candidate_skeleton": "(p1*B**2*C + p2*B*C + p3*B) / (C + p4)",
+            "deposited_skeleton": "(p1*B**2*C + p2*B*C + p3*B) / (C + p4)",
+            "error": null
+          },
+          "output_step": {
+            "errors": [],
+            "check_prune_equals_gap_report": true,
+            "pruned_equation": "((3.0001203002534047 - x1) / (19.35638575635869 / x0 + 9.676699226918355) - 0.09902091064515275) * x1",
+            "pruned_named": "((3.0001203002534047 - B) / (19.35638575635869 / C + 9.676699226918355) - 0.09902091064515275) * B",
+            "prune_change_rel_rms": 0.0,
+            "pruned_operands": [],
+            "check_truncate_equals_gap_report": true,
+            "truncated_terms": [],
+            "modified": false,
+            "output_expression": "(-200000000000000*B**2*C/1935339845383671 + 1633539784611762860022159397019*B*C/7741359381534684000000000000000 - 766674777757400508393415535959*B/3870679690767342000000000000000)/(C + 3871277151271738/1935339845383671)"
+          },
+          "with": {
+            "verdict": true,
+            "output_skeleton": "(p1*B**2*C + p2*B*C + p3*B) / (C + p4)",
+            "deposited_skeleton": "(p1*B**2*C + p2*B*C + p3*B) / (C + p4)",
+            "error": null
+          },
+          "false_positive_check": {
+            "rel_rms_output_vs_deposited": 7.576829854396215e-06,
+            "above_tau_detect": false,
+            "error": null
+          }
+        },
+        {
+          "model_id": "BIOMD0000000900",
+          "variable": "T",
+          "kinetic_class": "saturating",
+          "thresholds_applied": {
+            "selection_floor_rel_mse": 2.685305653200128e-09,
+            "tau": 1.5266810051939378e-05,
+            "rule": "relative",
+            "k": 1.0,
+            "FLOOR_L": 1.0741222612800507e-08,
+            "TAU_L": 1.5266810051939378e-05,
+            "e": 1.5266810051939378e-05,
+            "L_dep": 2.685305653200128e-09,
+            "target_variance_thresholds_file": 0.0006182411945978117
+          },
+          "target_variance": 0.0006182411945978117,
+          "target_rows": 3980,
+          "member_front_sizes": {
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs7-s80007": 13,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs17-s80007": 13,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs27-s80007": 14,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs37-s80007": 14
+          },
+          "members_without_hof": [],
+          "pooled_front_size": 13,
+          "selected": {
+            "pooled_index": 6,
+            "source_run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs27-s80007",
+            "source_restart": 2,
+            "source_index": 6,
+            "complexity": 15,
+            "loss": 1.1221802025891178e-12,
+            "L": 1.8151171620311337e-09,
+            "branch": "floor",
+            "equation": "((-1.5996538506792832 - ((x2 - 1.9604126832861377) * x0)) * x2) / (9.231264415909347 - (x0 * -5.999619782770111))",
+            "equation_named": "((-1.5996538506792832 - ((T - 1.9604126832861377) * C)) * T) / (9.231264415909347 - (C * -5.999619782770111))"
+          },
+          "without": {
+            "verdict": true,
+            "candidate_skeleton": "(p1*C*T**2 + p2*C*T + p3*T) / (C + p4)",
+            "deposited_skeleton": "(p1*C*T**2 + p2*C*T + p3*T) / (C + p4)",
+            "error": null
+          },
+          "output_step": {
+            "errors": [],
+            "check_prune_equals_gap_report": true,
+            "pruned_equation": "(-1.5996538506792832 - (x2 - 1.9604126832861377) * x0) * x2 / (9.231264415909347 - x0 * -5.999619782770111)",
+            "pruned_named": "(-1.5996538506792832 - (T - 1.9604126832861377) * C) * T / (9.231264415909347 - C * -5.999619782770111)",
+            "prune_change_rel_rms": 0.0,
+            "pruned_operands": [],
+            "check_truncate_equals_gap_report": true,
+            "truncated_terms": [],
+            "modified": false,
+            "output_expression": "(-1000000000000000*C*T**2/5999619782770111 + 19604126832861377*C*T/59996197827701110 - 7998269253396416*T/29998098913850555)/(C + 9231264415909347/5999619782770111)"
+          },
+          "with": {
+            "verdict": true,
+            "output_skeleton": "(p1*C*T**2 + p2*C*T + p3*T) / (C + p4)",
+            "deposited_skeleton": "(p1*C*T**2 + p2*C*T + p3*T) / (C + p4)",
+            "error": null
+          },
+          "false_positive_check": {
+            "rel_rms_output_vs_deposited": 8.641105787886747e-06,
+            "above_tau_detect": false,
+            "error": null
+          }
+        }
+      ]
+    },
+    {
+      "pool": "s80008",
+      "sample_seed": 80008,
+      "sample_path": "runs/perturb-e/axes/window/d8/data-bm/s80008",
+      "thresholds_per_pair": {
+        "mode": "per (sample, equation)",
+        "selection_rule": "relative",
+        "k": 1.0,
+        "thresholds_json": "runs/perturb-e/axes/window/d8/data-bm/target_error.json",
+        "n_pairs": 7,
+        "statistics": {
+          "selection_floor_rel_mse": {
+            "n": 7,
+            "min": 6.538271593899555e-10,
+            "median": 1.7902801748107421e-09,
+            "max": 3.178531787835414e-09
+          },
+          "tau": {
+            "n": 7,
+            "min": 1.2648263323898585e-05,
+            "median": 1.5681124994773803e-05,
+            "max": 3.237065059322241e-05
+          },
+          "FLOOR_L": {
+            "n": 7,
+            "min": 2.615308637559822e-09,
+            "median": 7.16112069924297e-09,
+            "max": 1.2714127151341656e-08
+          },
+          "TAU_L": {
+            "n": 7,
+            "min": 1.2648263323898585e-05,
+            "median": 1.5681124994773803e-05,
+            "max": 3.237065059322241e-05
+          },
+          "e": {
+            "n": 7,
+            "min": 1.2648263323898585e-05,
+            "median": 1.5681124994773803e-05,
+            "max": 3.237065059322241e-05
+          },
+          "L_dep": {
+            "n": 7,
+            "min": 6.538271593899555e-10,
+            "median": 1.7902801748107421e-09,
+            "max": 3.178531787835414e-09
+          }
+        }
+      },
+      "members": [
+        {
+          "run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs8-s80008",
+          "restart": 0,
+          "random_state": 8,
+          "sample_seed": 80008,
+          "sample_path": "runs/perturb-e/axes/window/d8/data-bm/s80008",
+          "config": "c13",
+          "config_sha256_file": "3d0c7485ea4c8a614a539ddfee104bccb0ba95b931dae0daa50d89502824d4bc",
+          "fit_status": "complete",
+          "fit_manifest_hash": "593e745c4bed98659ea0a8b84efa70644ce796f19121e8d8102f99f5fa5668f4",
+          "fit_errors": []
+        },
+        {
+          "run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs18-s80008",
+          "restart": 1,
+          "random_state": 18,
+          "sample_seed": 80008,
+          "sample_path": "runs/perturb-e/axes/window/d8/data-bm/s80008",
+          "config": "c13",
+          "config_sha256_file": "3d0c7485ea4c8a614a539ddfee104bccb0ba95b931dae0daa50d89502824d4bc",
+          "fit_status": "complete",
+          "fit_manifest_hash": "593e745c4bed98659ea0a8b84efa70644ce796f19121e8d8102f99f5fa5668f4",
+          "fit_errors": []
+        },
+        {
+          "run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs28-s80008",
+          "restart": 2,
+          "random_state": 28,
+          "sample_seed": 80008,
+          "sample_path": "runs/perturb-e/axes/window/d8/data-bm/s80008",
+          "config": "c13",
+          "config_sha256_file": "3d0c7485ea4c8a614a539ddfee104bccb0ba95b931dae0daa50d89502824d4bc",
+          "fit_status": "complete",
+          "fit_manifest_hash": "593e745c4bed98659ea0a8b84efa70644ce796f19121e8d8102f99f5fa5668f4",
+          "fit_errors": []
+        },
+        {
+          "run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs38-s80008",
+          "restart": 3,
+          "random_state": 38,
+          "sample_seed": 80008,
+          "sample_path": "runs/perturb-e/axes/window/d8/data-bm/s80008",
+          "config": "c13",
+          "config_sha256_file": "3d0c7485ea4c8a614a539ddfee104bccb0ba95b931dae0daa50d89502824d4bc",
+          "fit_status": "complete",
+          "fit_manifest_hash": "593e745c4bed98659ea0a8b84efa70644ce796f19121e8d8102f99f5fa5668f4",
+          "fit_errors": []
+        }
+      ],
+      "random_states": [
+        8,
+        18,
+        28,
+        38
+      ],
+      "totals": {
+        "overall": 7,
+        "mass_action": 0,
+        "saturating": 7
+      },
+      "counts_without": {
+        "overall": 7,
+        "mass_action": 0,
+        "saturating": 7
+      },
+      "counts_with": {
+        "overall": 7,
+        "mass_action": 0,
+        "saturating": 7
+      },
+      "exact_floor_branches": {
+        "floor": 7,
+        "pysr_best_fallback": 0
+      },
+      "n_outputs_modified": 0,
+      "gained_by_output_step": [],
+      "lost_by_output_step": [],
+      "false_positive_flagged": [],
+      "check_prune_differences": [],
+      "check_truncate_differences": [],
+      "errors": [],
+      "equations": [
+        {
+          "model_id": "BIOMD0000001047",
+          "variable": "delta1",
+          "kinetic_class": "saturating",
+          "thresholds_applied": {
+            "selection_floor_rel_mse": 1.7902801748107421e-09,
+            "tau": 3.2186045555466287e-05,
+            "rule": "relative",
+            "k": 1.0,
+            "FLOOR_L": 7.16112069924297e-09,
+            "TAU_L": 3.2186045555466287e-05,
+            "e": 3.2186045555466287e-05,
+            "L_dep": 1.7902801748107421e-09,
+            "target_variance_thresholds_file": 0.06391940175911946
+          },
+          "target_variance": 0.06391940175911946,
+          "target_rows": 3980,
+          "member_front_sizes": {
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs8-s80008": 14,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs18-s80008": 15,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs28-s80008": 15,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs38-s80008": 15
+          },
+          "members_without_hof": [],
+          "pooled_front_size": 15,
+          "selected": {
+            "pooled_index": 4,
+            "source_run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs38-s80008",
+            "source_restart": 3,
+            "source_index": 4,
+            "complexity": 9,
+            "loss": 1.140601256739493e-10,
+            "L": 1.7844366895639193e-09,
+            "branch": "floor",
+            "equation": "(0.009999561198061557 / ((x2 * x2) + 0.009993159276344372)) - x0",
+            "equation_named": "(0.009999561198061557 / ((notch1 * notch1) + 0.009993159276344372)) - delta1"
+          },
+          "without": {
+            "verdict": true,
+            "candidate_skeleton": "(p1*delta1*notch1**2 + p2*delta1 + p3) / (notch1**2 + p4)",
+            "deposited_skeleton": "(p1*delta1*notch1**2 + p2*delta1 + p3) / (notch1**2 + p4)",
+            "error": null
+          },
+          "output_step": {
+            "errors": [],
+            "check_prune_equals_gap_report": true,
+            "pruned_equation": "0.009999561198061557 / (x2 * x2 + 0.009993159276344372) - x0",
+            "pruned_named": "0.009999561198061557 / (notch1 * notch1 + 0.009993159276344372) - delta1",
+            "prune_change_rel_rms": 0.0,
+            "pruned_operands": [],
+            "check_truncate_equals_gap_report": true,
+            "truncated_terms": [],
+            "modified": false,
+            "output_expression": "(-delta1*notch1**2 - 2498289819086093*delta1/250000000000000000 + 9999561198061557/1000000000000000000)/(notch1**2 + 2498289819086093/250000000000000000)"
+          },
+          "with": {
+            "verdict": true,
+            "output_skeleton": "(p1*delta1*notch1**2 + p2*delta1 + p3) / (notch1**2 + p4)",
+            "deposited_skeleton": "(p1*delta1*notch1**2 + p2*delta1 + p3) / (notch1**2 + p4)",
+            "error": null
+          },
+          "false_positive_check": {
+            "rel_rms_output_vs_deposited": 1.834597436708995e-06,
+            "above_tau_detect": false,
+            "error": null
+          }
+        },
+        {
+          "model_id": "BIOMD0000001047",
+          "variable": "delta2",
+          "kinetic_class": "saturating",
+          "thresholds_applied": {
+            "selection_floor_rel_mse": 1.8097659212811748e-09,
+            "tau": 3.237065059322241e-05,
+            "rule": "relative",
+            "k": 1.0,
+            "FLOOR_L": 7.239063685124699e-09,
+            "TAU_L": 3.237065059322241e-05,
+            "e": 3.237065059322241e-05,
+            "L_dep": 1.8097659212811748e-09,
+            "target_variance_thresholds_file": 0.06877301407795151
+          },
+          "target_variance": 0.06877301407795151,
+          "target_rows": 3980,
+          "member_front_sizes": {
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs8-s80008": 14,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs18-s80008": 15,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs28-s80008": 15,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs38-s80008": 15
+          },
+          "members_without_hof": [],
+          "pooled_front_size": 15,
+          "selected": {
+            "pooled_index": 4,
+            "source_run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs28-s80008",
+            "source_restart": 2,
+            "source_index": 4,
+            "complexity": 9,
+            "loss": 1.2408755812143896e-10,
+            "L": 1.8043059444914045e-09,
+            "branch": "floor",
+            "equation": "(0.009999571907535795 / ((x3 * x3) + 0.009993676316130318)) - x1",
+            "equation_named": "(0.009999571907535795 / ((notch2 * notch2) + 0.009993676316130318)) - delta2"
+          },
+          "without": {
+            "verdict": true,
+            "candidate_skeleton": "(p1*delta2*notch2**2 + p2*delta2 + p3) / (notch2**2 + p4)",
+            "deposited_skeleton": "(p1*delta2*notch2**2 + p2*delta2 + p3) / (notch2**2 + p4)",
+            "error": null
+          },
+          "output_step": {
+            "errors": [],
+            "check_prune_equals_gap_report": true,
+            "pruned_equation": "0.009999571907535795 / (x3 * x3 + 0.009993676316130318) - x1",
+            "pruned_named": "0.009999571907535795 / (notch2 * notch2 + 0.009993676316130318) - delta2",
+            "prune_change_rel_rms": 0.0,
+            "pruned_operands": [],
+            "check_truncate_equals_gap_report": true,
+            "truncated_terms": [],
+            "modified": false,
+            "output_expression": "(-delta2*notch2**2 - 4996838158065159*delta2/500000000000000000 + 1999914381507159/200000000000000000)/(notch2**2 + 4996838158065159/500000000000000000)"
+          },
+          "with": {
+            "verdict": true,
+            "output_skeleton": "(p1*delta2*notch2**2 + p2*delta2 + p3) / (notch2**2 + p4)",
+            "deposited_skeleton": "(p1*delta2*notch2**2 + p2*delta2 + p3) / (notch2**2 + p4)",
+            "error": null
+          },
+          "false_positive_check": {
+            "rel_rms_output_vs_deposited": 1.7672733970905357e-06,
+            "above_tau_detect": false,
+            "error": null
+          }
+        },
+        {
+          "model_id": "BIOMD0000001047",
+          "variable": "notch1",
+          "kinetic_class": "saturating",
+          "thresholds_applied": {
+            "selection_floor_rel_mse": 6.538271593899555e-10,
+            "tau": 1.5681124994773803e-05,
+            "rule": "relative",
+            "k": 1.0,
+            "FLOOR_L": 2.615308637559822e-09,
+            "TAU_L": 1.5681124994773803e-05,
+            "e": 1.5681124994773803e-05,
+            "L_dep": 6.538271593899555e-10,
+            "target_variance_thresholds_file": 0.014028269907940625
+          },
+          "target_variance": 0.014028269907940625,
+          "target_rows": 3980,
+          "member_front_sizes": {
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs8-s80008": 15,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs18-s80008": 14,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs28-s80008": 15,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs38-s80008": 15
+          },
+          "members_without_hof": [],
+          "pooled_front_size": 15,
+          "selected": {
+            "pooled_index": 4,
+            "source_run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs38-s80008",
+            "source_restart": 3,
+            "source_index": 4,
+            "complexity": 9,
+            "loss": 8.957769372022025e-12,
+            "L": 6.385512561995638e-10,
+            "branch": "floor",
+            "equation": "(x1 / ((0.010000027403467495 / x1) + x1)) - x2",
+            "equation_named": "(delta2 / ((0.010000027403467495 / delta2) + delta2)) - notch1"
+          },
+          "without": {
+            "verdict": true,
+            "candidate_skeleton": "(p1*delta2**2*notch1 + p2*delta2**2 + p3*notch1) / (delta2**2 + p4)",
+            "deposited_skeleton": "(p1*delta2**2*notch1 + p2*delta2**2 + p3*notch1) / (delta2**2 + p4)",
+            "error": null
+          },
+          "output_step": {
+            "errors": [],
+            "check_prune_equals_gap_report": true,
+            "pruned_equation": "x1 / (0.010000027403467495 / x1 + x1) - x2",
+            "pruned_named": "delta2 / (0.010000027403467495 / delta2 + delta2) - notch1",
+            "prune_change_rel_rms": 0.0,
+            "pruned_operands": [],
+            "check_truncate_equals_gap_report": true,
+            "truncated_terms": [],
+            "modified": false,
+            "output_expression": "(-delta2**2*notch1 + delta2**2 - 2000005480693499*notch1/200000000000000000)/(delta2**2 + 2000005480693499/200000000000000000)"
+          },
+          "with": {
+            "verdict": true,
+            "output_skeleton": "(p1*delta2**2*notch1 + p2*delta2**2 + p3*notch1) / (delta2**2 + p4)",
+            "deposited_skeleton": "(p1*delta2**2*notch1 + p2*delta2**2 + p3*notch1) / (delta2**2 + p4)",
+            "error": null
+          },
+          "false_positive_check": {
+            "rel_rms_output_vs_deposited": 2.396751333457807e-06,
+            "above_tau_detect": false,
+            "error": null
+          }
+        },
+        {
+          "model_id": "BIOMD0000001047",
+          "variable": "notch2",
+          "kinetic_class": "saturating",
+          "thresholds_applied": {
+            "selection_floor_rel_mse": 7.514469757985595e-10,
+            "tau": 1.4981138555770231e-05,
+            "rule": "relative",
+            "k": 1.0,
+            "FLOOR_L": 3.0057879031942365e-09,
+            "TAU_L": 1.4981138555770231e-05,
+            "e": 1.4981138555770231e-05,
+            "L_dep": 7.514469757985595e-10,
+            "target_variance_thresholds_file": 0.011595561432218434
+          },
+          "target_variance": 0.011595561432218434,
+          "target_rows": 3980,
+          "member_front_sizes": {
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs8-s80008": 14,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs18-s80008": 15,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs28-s80008": 15,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs38-s80008": 15
+          },
+          "members_without_hof": [],
+          "pooled_front_size": 15,
+          "selected": {
+            "pooled_index": 4,
+            "source_run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs8-s80008",
+            "source_restart": 0,
+            "source_index": 4,
+            "complexity": 9,
+            "loss": 8.493500961773599e-12,
+            "L": 7.324786308469967e-10,
+            "branch": "floor",
+            "equation": "(x0 / ((0.01000002799708844 / x0) + x0)) - x3",
+            "equation_named": "(delta1 / ((0.01000002799708844 / delta1) + delta1)) - notch2"
+          },
+          "without": {
+            "verdict": true,
+            "candidate_skeleton": "(p1*delta1**2*notch2 + p2*delta1**2 + p3*notch2) / (delta1**2 + p4)",
+            "deposited_skeleton": "(p1*delta1**2*notch2 + p2*delta1**2 + p3*notch2) / (delta1**2 + p4)",
+            "error": null
+          },
+          "output_step": {
+            "errors": [],
+            "check_prune_equals_gap_report": true,
+            "pruned_equation": "x0 / (0.01000002799708844 / x0 + x0) - x3",
+            "pruned_named": "delta1 / (0.01000002799708844 / delta1 + delta1) - notch2",
+            "prune_change_rel_rms": 0.0,
+            "pruned_operands": [],
+            "check_truncate_equals_gap_report": true,
+            "truncated_terms": [],
+            "modified": false,
+            "output_expression": "(-delta1**2*notch2 + delta1**2 - 250000699927211*notch2/25000000000000000)/(delta1**2 + 250000699927211/25000000000000000)"
+          },
+          "with": {
+            "verdict": true,
+            "output_skeleton": "(p1*delta1**2*notch2 + p2*delta1**2 + p3*notch2) / (delta1**2 + p4)",
+            "deposited_skeleton": "(p1*delta1**2*notch2 + p2*delta1**2 + p3*notch2) / (delta1**2 + p4)",
+            "error": null
+          },
+          "false_positive_check": {
+            "rel_rms_output_vs_deposited": 2.3801897691335573e-06,
+            "above_tau_detect": false,
+            "error": null
+          }
+        },
+        {
+          "model_id": "BIOMD0000000900",
+          "variable": "C",
+          "kinetic_class": "saturating",
+          "thresholds_applied": {
+            "selection_floor_rel_mse": 8.211948396322123e-10,
+            "tau": 2.3880130538370727e-05,
+            "rule": "relative",
+            "k": 1.0,
+            "FLOOR_L": 3.2847793585288505e-09,
+            "TAU_L": 2.3880130538370727e-05,
+            "e": 2.3880130538370727e-05,
+            "L_dep": 8.211948396322123e-10,
+            "target_variance_thresholds_file": 0.029322017804014302
+          },
+          "target_variance": 0.029322017804014302,
+          "target_rows": 3980,
+          "member_front_sizes": {
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs8-s80008": 15,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs18-s80008": 14,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs28-s80008": 14,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs38-s80008": 15
+          },
+          "members_without_hof": [],
+          "pooled_front_size": 15,
+          "selected": {
+            "pooled_index": 10,
+            "source_run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs8-s80008",
+            "source_restart": 0,
+            "source_index": 10,
+            "complexity": 21,
+            "loss": 1.6626299505695886e-11,
+            "L": 5.670243984170721e-10,
+            "branch": "floor",
+            "equation": "(x0 * (((x0 * 0.004872732760692348) + (x1 / (x0 - -2.0010705234712733))) + (-0.04989906718996658 - (x2 / (-1.5392669246953254 - x0))))) * -1.0004015157529358",
+            "equation_named": "(C * (((C * 0.004872732760692348) + (B / (C - -2.0010705234712733))) + (-0.04989906718996658 - (T / (-1.5392669246953254 - C))))) * -1.0004015157529358"
+          },
+          "without": {
+            "verdict": true,
+            "candidate_skeleton": "(p1*C**4 + p2*C**2*T + p3*C**3 + p4*B*C**2 + p5*C*T + p6*C**2 + p7*B*C + p8*C) / (C**2 + p9*C + p10)",
+            "deposited_skeleton": "(p1*C**4 + p2*C**2*T + p3*C**3 + p4*B*C**2 + p5*C*T + p6*C**2 + p7*B*C + p8*C) / (C**2 + p9*C + p10)",
+            "error": null
+          },
+          "output_step": {
+            "errors": [],
+            "check_prune_equals_gap_report": true,
+            "pruned_equation": "x0 * (x0 * 0.004872732760692348 + x1 / (x0 - -2.0010705234712733) + (-0.04989906718996658 - x2 / (-1.5392669246953254 - x0))) * -1.0004015157529358",
+            "pruned_named": "C * (C * 0.004872732760692348 + B / (C - -2.0010705234712733) + (-0.04989906718996658 - T / (-1.5392669246953254 - C))) * -1.0004015157529358",
+            "prune_change_rel_rms": 0.0,
+            "pruned_operands": [],
+            "check_truncate_equals_gap_report": true,
+            "truncated_terms": [],
+            "modified": false,
+            "output_expression": "(-5002007578764679*B*C**2/5000000000000000 - 38497124115339090423424889657733*B*C/25000000000000000000000000000000 - 6093361549569515409331651994073*C**4/1250000000000000000000000000000000 + 408263219852157820859667605738098629632310304949*C**3/12500000000000000000000000000000000000000000000000 - 5002007578764679*C**2*T/5000000000000000 + 10107221208828914988901891249881588104347993696130435284227759857*C**2/62500000000000000000000000000000000000000000000000000000000000000 - 100093699240459125187265571957707*C*T/50000000000000000000000000000000 + 1921998804900072204003036012246657192430200400912794737434623081*C/12500000000000000000000000000000000000000000000000000000000000000)/(C**2 + 35403374481665987*C/10000000000000000 + 154009083538104590850760084791591/50000000000000000000000000000000)"
+          },
+          "with": {
+            "verdict": true,
+            "output_skeleton": "(p1*C**4 + p2*C**2*T + p3*C**3 + p4*B*C**2 + p5*C*T + p6*C**2 + p7*B*C + p8*C) / (C**2 + p9*C + p10)",
+            "deposited_skeleton": "(p1*C**4 + p2*C**2*T + p3*C**3 + p4*B*C**2 + p5*C*T + p6*C**2 + p7*B*C + p8*C) / (C**2 + p9*C + p10)",
+            "error": null
+          },
+          "false_positive_check": {
+            "rel_rms_output_vs_deposited": 1.4299629018671686e-05,
+            "above_tau_detect": false,
+            "error": null
+          }
+        },
+        {
+          "model_id": "BIOMD0000000900",
+          "variable": "B",
+          "kinetic_class": "saturating",
+          "thresholds_applied": {
+            "selection_floor_rel_mse": 3.178531787835414e-09,
+            "tau": 1.2648263323898585e-05,
+            "rule": "relative",
+            "k": 1.0,
+            "FLOOR_L": 1.2714127151341656e-08,
+            "TAU_L": 1.2648263323898585e-05,
+            "e": 1.2648263323898585e-05,
+            "L_dep": 3.178531787835414e-09,
+            "target_variance_thresholds_file": 0.00019509592465707452
+          },
+          "target_variance": 0.00019509592465707452,
+          "target_rows": 3980,
+          "member_front_sizes": {
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs8-s80008": 13,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs18-s80008": 14,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs28-s80008": 14,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs38-s80008": 12
+          },
+          "members_without_hof": [],
+          "pooled_front_size": 14,
+          "selected": {
+            "pooled_index": 6,
+            "source_run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs8-s80008",
+            "source_restart": 0,
+            "source_index": 6,
+            "complexity": 15,
+            "loss": 3.962512882093794e-13,
+            "L": 2.0310587671468852e-09,
+            "branch": "floor",
+            "equation": "x1 * ((-0.19807428429021978 - ((x0 * -0.1033565972188848) * (2.0417824873851957 - x1))) / (x0 - -2.0003262906596557))",
+            "equation_named": "B * ((-0.19807428429021978 - ((C * -0.1033565972188848) * (2.0417824873851957 - B))) / (C - -2.0003262906596557))"
+          },
+          "without": {
+            "verdict": true,
+            "candidate_skeleton": "(p1*B**2*C + p2*B*C + p3*B) / (C + p4)",
+            "deposited_skeleton": "(p1*B**2*C + p2*B*C + p3*B) / (C + p4)",
+            "error": null
+          },
+          "output_step": {
+            "errors": [],
+            "check_prune_equals_gap_report": true,
+            "pruned_equation": "x1 * ((-0.19807428429021978 - x0 * -0.1033565972188848 * (2.0417824873851957 - x1)) / (x0 - -2.0003262906596557))",
+            "pruned_named": "B * ((-0.19807428429021978 - C * -0.1033565972188848 * (2.0417824873851957 - B)) / (C - -2.0003262906596557))",
+            "prune_change_rel_rms": 0.0,
+            "pruned_operands": [],
+            "check_truncate_equals_gap_report": true,
+            "truncated_terms": [],
+            "modified": false,
+            "output_expression": "(-64597873261803*B**2*C/625000000000000 + 1318948063482777544536524898471*B*C/6250000000000000000000000000000 - 9903714214510989*B/50000000000000000)/(C + 20003262906596557/10000000000000000)"
+          },
+          "with": {
+            "verdict": true,
+            "output_skeleton": "(p1*B**2*C + p2*B*C + p3*B) / (C + p4)",
+            "deposited_skeleton": "(p1*B**2*C + p2*B*C + p3*B) / (C + p4)",
+            "error": null
+          },
+          "false_positive_check": {
+            "rel_rms_output_vs_deposited": 7.675076030588765e-06,
+            "above_tau_detect": false,
+            "error": null
+          }
+        },
+        {
+          "model_id": "BIOMD0000000900",
+          "variable": "T",
+          "kinetic_class": "saturating",
+          "thresholds_applied": {
+            "selection_floor_rel_mse": 2.8416502162265966e-09,
+            "tau": 1.5437521448527537e-05,
+            "rule": "relative",
+            "k": 1.0,
+            "FLOOR_L": 1.1366600864906381e-08,
+            "TAU_L": 1.5437521448527537e-05,
+            "e": 1.5437521448527537e-05,
+            "L_dep": 2.8416502162265966e-09,
+            "target_variance_thresholds_file": 0.0006428662189881833
+          },
+          "target_variance": 0.0006428662189881833,
+          "target_rows": 3980,
+          "member_front_sizes": {
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs8-s80008": 15,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs18-s80008": 14,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs28-s80008": 15,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs38-s80008": 13
+          },
+          "members_without_hof": [],
+          "pooled_front_size": 15,
+          "selected": {
+            "pooled_index": 6,
+            "source_run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs8-s80008",
+            "source_restart": 0,
+            "source_index": 6,
+            "complexity": 13,
+            "loss": 1.19821770142147e-12,
+            "L": 1.863867887330217e-09,
+            "branch": "floor",
+            "equation": "x2 * (((3.000022606490568 - x2) / ((9.231049790854357 / x0) - -5.99945281907107)) - 0.17328664231038196)",
+            "equation_named": "T * (((3.000022606490568 - T) / ((9.231049790854357 / C) - -5.99945281907107)) - 0.17328664231038196)"
+          },
+          "without": {
+            "verdict": true,
+            "candidate_skeleton": "(p1*C*T**2 + p2*C*T + p3*T) / (C + p4)",
+            "deposited_skeleton": "(p1*C*T**2 + p2*C*T + p3*T) / (C + p4)",
+            "error": null
+          },
+          "output_step": {
+            "errors": [],
+            "check_prune_equals_gap_report": true,
+            "pruned_equation": "x2 * ((3.000022606490568 - x2) / (9.231049790854357 / x0 - -5.99945281907107) - 0.17328664231038196)",
+            "pruned_named": "T * ((3.000022606490568 - T) / (9.231049790854357 / C - -5.99945281907107) - 0.17328664231038196)",
+            "prune_change_rel_rms": 0.0,
+            "pruned_operands": [],
+            "check_truncate_equals_gap_report": true,
+            "truncated_terms": [],
+            "modified": false,
+            "output_expression": "(-100000000000000*C*T**2/599945281907107 + 4900993929435466988605639785257*C*T/14998632047677675000000000000000 - 39990440581427629063553985004993*T/149986320476776750000000000000000)/(C + 9231049790854357/5999452819071070)"
+          },
+          "with": {
+            "verdict": true,
+            "output_skeleton": "(p1*C*T**2 + p2*C*T + p3*T) / (C + p4)",
+            "deposited_skeleton": "(p1*C*T**2 + p2*C*T + p3*T) / (C + p4)",
+            "error": null
+          },
+          "false_positive_check": {
+            "rel_rms_output_vs_deposited": 9.123926399124342e-06,
+            "above_tau_detect": false,
+            "error": null
+          }
+        }
+      ]
+    },
+    {
+      "pool": "s80009",
+      "sample_seed": 80009,
+      "sample_path": "runs/perturb-e/axes/window/d8/data-bm/s80009",
+      "thresholds_per_pair": {
+        "mode": "per (sample, equation)",
+        "selection_rule": "relative",
+        "k": 1.0,
+        "thresholds_json": "runs/perturb-e/axes/window/d8/data-bm/target_error.json",
+        "n_pairs": 7,
+        "statistics": {
+          "selection_floor_rel_mse": {
+            "n": 7,
+            "min": 7.262609230788848e-10,
+            "median": 1.813657356760501e-09,
+            "max": 3.5264157227058123e-09
+          },
+          "tau": {
+            "n": 7,
+            "min": 1.2577954661781109e-05,
+            "median": 1.601920344661652e-05,
+            "max": 3.2415849581711386e-05
+          },
+          "FLOOR_L": {
+            "n": 7,
+            "min": 2.9050436923155397e-09,
+            "median": 7.254629427042006e-09,
+            "max": 1.4105662890823243e-08
+          },
+          "TAU_L": {
+            "n": 7,
+            "min": 1.2577954661781109e-05,
+            "median": 1.601920344661652e-05,
+            "max": 3.2415849581711386e-05
+          },
+          "e": {
+            "n": 7,
+            "min": 1.2577954661781109e-05,
+            "median": 1.601920344661652e-05,
+            "max": 3.2415849581711386e-05
+          },
+          "L_dep": {
+            "n": 7,
+            "min": 7.262609230788848e-10,
+            "median": 1.813657356760501e-09,
+            "max": 3.5264157227058123e-09
+          }
+        }
+      },
+      "members": [
+        {
+          "run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs9-s80009",
+          "restart": 0,
+          "random_state": 9,
+          "sample_seed": 80009,
+          "sample_path": "runs/perturb-e/axes/window/d8/data-bm/s80009",
+          "config": "c13",
+          "config_sha256_file": "3d0c7485ea4c8a614a539ddfee104bccb0ba95b931dae0daa50d89502824d4bc",
+          "fit_status": "complete",
+          "fit_manifest_hash": "593e745c4bed98659ea0a8b84efa70644ce796f19121e8d8102f99f5fa5668f4",
+          "fit_errors": []
+        },
+        {
+          "run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs19-s80009",
+          "restart": 1,
+          "random_state": 19,
+          "sample_seed": 80009,
+          "sample_path": "runs/perturb-e/axes/window/d8/data-bm/s80009",
+          "config": "c13",
+          "config_sha256_file": "3d0c7485ea4c8a614a539ddfee104bccb0ba95b931dae0daa50d89502824d4bc",
+          "fit_status": "complete",
+          "fit_manifest_hash": "593e745c4bed98659ea0a8b84efa70644ce796f19121e8d8102f99f5fa5668f4",
+          "fit_errors": []
+        },
+        {
+          "run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs29-s80009",
+          "restart": 2,
+          "random_state": 29,
+          "sample_seed": 80009,
+          "sample_path": "runs/perturb-e/axes/window/d8/data-bm/s80009",
+          "config": "c13",
+          "config_sha256_file": "3d0c7485ea4c8a614a539ddfee104bccb0ba95b931dae0daa50d89502824d4bc",
+          "fit_status": "complete",
+          "fit_manifest_hash": "593e745c4bed98659ea0a8b84efa70644ce796f19121e8d8102f99f5fa5668f4",
+          "fit_errors": []
+        },
+        {
+          "run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs39-s80009",
+          "restart": 3,
+          "random_state": 39,
+          "sample_seed": 80009,
+          "sample_path": "runs/perturb-e/axes/window/d8/data-bm/s80009",
+          "config": "c13",
+          "config_sha256_file": "3d0c7485ea4c8a614a539ddfee104bccb0ba95b931dae0daa50d89502824d4bc",
+          "fit_status": "complete",
+          "fit_manifest_hash": "593e745c4bed98659ea0a8b84efa70644ce796f19121e8d8102f99f5fa5668f4",
+          "fit_errors": []
+        }
+      ],
+      "random_states": [
+        9,
+        19,
+        29,
+        39
+      ],
+      "totals": {
+        "overall": 7,
+        "mass_action": 0,
+        "saturating": 7
+      },
+      "counts_without": {
+        "overall": 7,
+        "mass_action": 0,
+        "saturating": 7
+      },
+      "counts_with": {
+        "overall": 7,
+        "mass_action": 0,
+        "saturating": 7
+      },
+      "exact_floor_branches": {
+        "floor": 7,
+        "pysr_best_fallback": 0
+      },
+      "n_outputs_modified": 0,
+      "gained_by_output_step": [],
+      "lost_by_output_step": [],
+      "false_positive_flagged": [],
+      "check_prune_differences": [],
+      "check_truncate_differences": [],
+      "errors": [],
+      "equations": [
+        {
+          "model_id": "BIOMD0000001047",
+          "variable": "delta1",
+          "kinetic_class": "saturating",
+          "thresholds_applied": {
+            "selection_floor_rel_mse": 1.8181353685416795e-09,
+            "tau": 3.2415849581711386e-05,
+            "rule": "relative",
+            "k": 1.0,
+            "FLOOR_L": 7.272541474166716e-09,
+            "TAU_L": 3.2415849581711386e-05,
+            "e": 3.2415849581711386e-05,
+            "L_dep": 1.8181353685416795e-09,
+            "target_variance_thresholds_file": 0.059830655254420106
+          },
+          "target_variance": 0.059830655254420106,
+          "target_rows": 3980,
+          "member_front_sizes": {
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs9-s80009": 15,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs19-s80009": 14,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs29-s80009": 15,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs39-s80009": 15
+          },
+          "members_without_hof": [],
+          "pooled_front_size": 14,
+          "selected": {
+            "pooled_index": 4,
+            "source_run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs39-s80009",
+            "source_restart": 3,
+            "source_index": 4,
+            "complexity": 9,
+            "loss": 1.0839624949744514e-10,
+            "L": 1.811717572480324e-09,
+            "branch": "floor",
+            "equation": "(0.009999514855237514 / ((x2 * x2) + 0.009991682514125586)) - x0",
+            "equation_named": "(0.009999514855237514 / ((notch1 * notch1) + 0.009991682514125586)) - delta1"
+          },
+          "without": {
+            "verdict": true,
+            "candidate_skeleton": "(p1*delta1*notch1**2 + p2*delta1 + p3) / (notch1**2 + p4)",
+            "deposited_skeleton": "(p1*delta1*notch1**2 + p2*delta1 + p3) / (notch1**2 + p4)",
+            "error": null
+          },
+          "output_step": {
+            "errors": [],
+            "check_prune_equals_gap_report": true,
+            "pruned_equation": "0.009999514855237514 / (x2 * x2 + 0.009991682514125586) - x0",
+            "pruned_named": "0.009999514855237514 / (notch1 * notch1 + 0.009991682514125586) - delta1",
+            "prune_change_rel_rms": 0.0,
+            "pruned_operands": [],
+            "check_truncate_equals_gap_report": true,
+            "truncated_terms": [],
+            "modified": false,
+            "output_expression": "(-delta1*notch1**2 - 4995841257062793*delta1/500000000000000000 + 4999757427618757/500000000000000000)/(notch1**2 + 4995841257062793/500000000000000000)"
+          },
+          "with": {
+            "verdict": true,
+            "output_skeleton": "(p1*delta1*notch1**2 + p2*delta1 + p3) / (notch1**2 + p4)",
+            "deposited_skeleton": "(p1*delta1*notch1**2 + p2*delta1 + p3) / (notch1**2 + p4)",
+            "error": null
+          },
+          "false_positive_check": {
+            "rel_rms_output_vs_deposited": 1.919637066160853e-06,
+            "above_tau_detect": false,
+            "error": null
+          }
+        },
+        {
+          "model_id": "BIOMD0000001047",
+          "variable": "delta2",
+          "kinetic_class": "saturating",
+          "thresholds_applied": {
+            "selection_floor_rel_mse": 1.813657356760501e-09,
+            "tau": 3.234132479625e-05,
+            "rule": "relative",
+            "k": 1.0,
+            "FLOOR_L": 7.254629427042006e-09,
+            "TAU_L": 3.234132479625e-05,
+            "e": 3.234132479625e-05,
+            "L_dep": 1.813657356760501e-09,
+            "target_variance_thresholds_file": 0.06478429181658378
+          },
+          "target_variance": 0.06478429181658378,
+          "target_rows": 3980,
+          "member_front_sizes": {
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs9-s80009": 15,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs19-s80009": 15,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs29-s80009": 14,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs39-s80009": 15
+          },
+          "members_without_hof": [],
+          "pooled_front_size": 15,
+          "selected": {
+            "pooled_index": 4,
+            "source_run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs39-s80009",
+            "source_restart": 3,
+            "source_index": 4,
+            "complexity": 9,
+            "loss": 1.1708052246517159e-10,
+            "L": 1.8072362787672054e-09,
+            "branch": "floor",
+            "equation": "(-0.00999954454627855 / (-0.009993148436271844 - (x3 * x3))) - x1",
+            "equation_named": "(-0.00999954454627855 / (-0.009993148436271844 - (notch2 * notch2))) - delta2"
+          },
+          "without": {
+            "verdict": true,
+            "candidate_skeleton": "(p1*delta2*notch2**2 + p2*delta2 + p3) / (notch2**2 + p4)",
+            "deposited_skeleton": "(p1*delta2*notch2**2 + p2*delta2 + p3) / (notch2**2 + p4)",
+            "error": null
+          },
+          "output_step": {
+            "errors": [],
+            "check_prune_equals_gap_report": true,
+            "pruned_equation": "-0.00999954454627855 / (-0.009993148436271844 - x3 * x3) - x1",
+            "pruned_named": "-0.00999954454627855 / (-0.009993148436271844 - notch2 * notch2) - delta2",
+            "prune_change_rel_rms": 0.0,
+            "pruned_operands": [],
+            "check_truncate_equals_gap_report": true,
+            "truncated_terms": [],
+            "modified": false,
+            "output_expression": "(-delta2*notch2**2 - 2498287109067961*delta2/250000000000000000 + 199990890925571/20000000000000000)/(notch2**2 + 2498287109067961/250000000000000000)"
+          },
+          "with": {
+            "verdict": true,
+            "output_skeleton": "(p1*delta2*notch2**2 + p2*delta2 + p3) / (notch2**2 + p4)",
+            "deposited_skeleton": "(p1*delta2*notch2**2 + p2*delta2 + p3) / (notch2**2 + p4)",
+            "error": null
+          },
+          "false_positive_check": {
+            "rel_rms_output_vs_deposited": 1.9223134811498608e-06,
+            "above_tau_detect": false,
+            "error": null
+          }
+        },
+        {
+          "model_id": "BIOMD0000001047",
+          "variable": "notch1",
+          "kinetic_class": "saturating",
+          "thresholds_applied": {
+            "selection_floor_rel_mse": 8.082485470057967e-10,
+            "tau": 1.601920344661652e-05,
+            "rule": "relative",
+            "k": 1.0,
+            "FLOOR_L": 3.2329941880231875e-09,
+            "TAU_L": 1.601920344661652e-05,
+            "e": 1.601920344661652e-05,
+            "L_dep": 8.082485470057967e-10,
+            "target_variance_thresholds_file": 0.01174092853115289
+          },
+          "target_variance": 0.01174092853115289,
+          "target_rows": 3980,
+          "member_front_sizes": {
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs9-s80009": 15,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs19-s80009": 15,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs29-s80009": 14,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs39-s80009": 15
+          },
+          "members_without_hof": [],
+          "pooled_front_size": 15,
+          "selected": {
+            "pooled_index": 4,
+            "source_run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs9-s80009",
+            "source_restart": 0,
+            "source_index": 4,
+            "complexity": 9,
+            "loss": 9.251580285086061e-12,
+            "L": 7.879768844975339e-10,
+            "branch": "floor",
+            "equation": "(x1 / ((0.010000028642549902 / x1) + x1)) - x2",
+            "equation_named": "(delta2 / ((0.010000028642549902 / delta2) + delta2)) - notch1"
+          },
+          "without": {
+            "verdict": true,
+            "candidate_skeleton": "(p1*delta2**2*notch1 + p2*delta2**2 + p3*notch1) / (delta2**2 + p4)",
+            "deposited_skeleton": "(p1*delta2**2*notch1 + p2*delta2**2 + p3*notch1) / (delta2**2 + p4)",
+            "error": null
+          },
+          "output_step": {
+            "errors": [],
+            "check_prune_equals_gap_report": true,
+            "pruned_equation": "x1 / (0.010000028642549902 / x1 + x1) - x2",
+            "pruned_named": "delta2 / (0.010000028642549902 / delta2 + delta2) - notch1",
+            "prune_change_rel_rms": 0.0,
+            "pruned_operands": [],
+            "check_truncate_equals_gap_report": true,
+            "truncated_terms": [],
+            "modified": false,
+            "output_expression": "(-delta2**2*notch1 + delta2**2 - 5000014321274951*notch1/500000000000000000)/(delta2**2 + 5000014321274951/500000000000000000)"
+          },
+          "with": {
+            "verdict": true,
+            "output_skeleton": "(p1*delta2**2*notch1 + p2*delta2**2 + p3*notch1) / (delta2**2 + p4)",
+            "deposited_skeleton": "(p1*delta2**2*notch1 + p2*delta2**2 + p3*notch1) / (delta2**2 + p4)",
+            "error": null
+          },
+          "false_positive_check": {
+            "rel_rms_output_vs_deposited": 2.5319346677491167e-06,
+            "above_tau_detect": false,
+            "error": null
+          }
+        },
+        {
+          "model_id": "BIOMD0000001047",
+          "variable": "notch2",
+          "kinetic_class": "saturating",
+          "thresholds_applied": {
+            "selection_floor_rel_mse": 7.262609230788848e-10,
+            "tau": 1.5954265770904152e-05,
+            "rule": "relative",
+            "k": 1.0,
+            "FLOOR_L": 2.9050436923155397e-09,
+            "TAU_L": 1.5954265770904152e-05,
+            "e": 1.5954265770904152e-05,
+            "L_dep": 7.262609230788848e-10,
+            "target_variance_thresholds_file": 0.013098962235740043
+          },
+          "target_variance": 0.013098962235740043,
+          "target_rows": 3980,
+          "member_front_sizes": {
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs9-s80009": 15,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs19-s80009": 14,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs29-s80009": 15,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs39-s80009": 15
+          },
+          "members_without_hof": [],
+          "pooled_front_size": 15,
+          "selected": {
+            "pooled_index": 4,
+            "source_run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs29-s80009",
+            "source_restart": 2,
+            "source_index": 4,
+            "complexity": 9,
+            "loss": 9.254006895822061e-12,
+            "L": 7.064687056332478e-10,
+            "branch": "floor",
+            "equation": "(x0 / (x0 + (0.010000030380089463 / x0))) - x3",
+            "equation_named": "(delta1 / (delta1 + (0.010000030380089463 / delta1))) - notch2"
+          },
+          "without": {
+            "verdict": true,
+            "candidate_skeleton": "(p1*delta1**2*notch2 + p2*delta1**2 + p3*notch2) / (delta1**2 + p4)",
+            "deposited_skeleton": "(p1*delta1**2*notch2 + p2*delta1**2 + p3*notch2) / (delta1**2 + p4)",
+            "error": null
+          },
+          "output_step": {
+            "errors": [],
+            "check_prune_equals_gap_report": true,
+            "pruned_equation": "x0 / (x0 + 0.010000030380089463 / x0) - x3",
+            "pruned_named": "delta1 / (delta1 + 0.010000030380089463 / delta1) - notch2",
+            "prune_change_rel_rms": 0.0,
+            "pruned_operands": [],
+            "check_truncate_equals_gap_report": true,
+            "truncated_terms": [],
+            "modified": false,
+            "output_expression": "(-delta1**2*notch2 + delta1**2 - 10000030380089463*notch2/1000000000000000000)/(delta1**2 + 10000030380089463/1000000000000000000)"
+          },
+          "with": {
+            "verdict": true,
+            "output_skeleton": "(p1*delta1**2*notch2 + p2*delta1**2 + p3*notch2) / (delta1**2 + p4)",
+            "deposited_skeleton": "(p1*delta1**2*notch2 + p2*delta1**2 + p3*notch2) / (delta1**2 + p4)",
+            "error": null
+          },
+          "false_positive_check": {
+            "rel_rms_output_vs_deposited": 2.6338183257233606e-06,
+            "above_tau_detect": false,
+            "error": null
+          }
+        },
+        {
+          "model_id": "BIOMD0000000900",
+          "variable": "C",
+          "kinetic_class": "saturating",
+          "thresholds_applied": {
+            "selection_floor_rel_mse": 8.456847419405767e-10,
+            "tau": 2.437593563164716e-05,
+            "rule": "relative",
+            "k": 1.0,
+            "FLOOR_L": 3.3827389677623085e-09,
+            "TAU_L": 2.437593563164716e-05,
+            "e": 2.437593563164716e-05,
+            "L_dep": 8.456847419405767e-10,
+            "target_variance_thresholds_file": 0.02823956303476434
+          },
+          "target_variance": 0.02823956303476434,
+          "target_rows": 3980,
+          "member_front_sizes": {
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs9-s80009": 14,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs19-s80009": 14,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs29-s80009": 15,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs39-s80009": 15
+          },
+          "members_without_hof": [],
+          "pooled_front_size": 14,
+          "selected": {
+            "pooled_index": 9,
+            "source_run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs19-s80009",
+            "source_restart": 1,
+            "source_index": 9,
+            "complexity": 19,
+            "loss": 1.8251026628565558e-11,
+            "L": 6.462928128915315e-10,
+            "branch": "floor",
+            "equation": "((x0 * -0.005022255521710751) + ((0.050026148669397606 - (x1 / (x0 + 1.9999355415057471))) - (x2 / (x0 + 1.5384073982813191)))) * x0",
+            "equation_named": "((C * -0.005022255521710751) + ((0.050026148669397606 - (B / (C + 1.9999355415057471))) - (T / (C + 1.5384073982813191)))) * C"
+          },
+          "without": {
+            "verdict": true,
+            "candidate_skeleton": "(p1*C**4 + p2*C**2*T + p3*C**3 + p4*B*C**2 + p5*C*T + p6*C**2 + p7*B*C + p8*C) / (C**2 + p9*C + p10)",
+            "deposited_skeleton": "(p1*C**4 + p2*C**2*T + p3*C**3 + p4*B*C**2 + p5*C*T + p6*C**2 + p7*B*C + p8*C) / (C**2 + p9*C + p10)",
+            "error": null
+          },
+          "output_step": {
+            "errors": [],
+            "check_prune_equals_gap_report": true,
+            "pruned_equation": "(x0 * -0.005022255521710751 + (0.050026148669397606 - x1 / (x0 + 1.9999355415057471) - x2 / (x0 + 1.5384073982813191))) * x0",
+            "pruned_named": "(C * -0.005022255521710751 + (0.050026148669397606 - B / (C + 1.9999355415057471) - T / (C + 1.5384073982813191))) * C",
+            "prune_change_rel_rms": 0.0,
+            "pruned_operands": [],
+            "check_truncate_equals_gap_report": true,
+            "truncated_terms": [],
+            "modified": false,
+            "output_expression": "(-B*C**2 - 15384073982813191*B*C/10000000000000000 - 5022255521710751*C**4/1000000000000000000 + 161278431511728807149304563556419*C**3/5000000000000000000000000000000000 - C**2*T + 16155761787183905382115705819084258303229399819289*C**2/100000000000000000000000000000000000000000000000000 - 19999355415057471*C*T/10000000000000000 + 7695811683841562499518236603047020520841232446683*C/50000000000000000000000000000000000000000000000000)/(C**2 + 17691714698935331*C/5000000000000000 + 307671563313819746475145521899961/100000000000000000000000000000000)"
+          },
+          "with": {
+            "verdict": true,
+            "output_skeleton": "(p1*C**4 + p2*C**2*T + p3*C**3 + p4*B*C**2 + p5*C*T + p6*C**2 + p7*B*C + p8*C) / (C**2 + p9*C + p10)",
+            "deposited_skeleton": "(p1*C**4 + p2*C**2*T + p3*C**3 + p4*B*C**2 + p5*C*T + p6*C**2 + p7*B*C + p8*C) / (C**2 + p9*C + p10)",
+            "error": null
+          },
+          "false_positive_check": {
+            "rel_rms_output_vs_deposited": 1.1987692550598702e-05,
+            "above_tau_detect": false,
+            "error": null
+          }
+        },
+        {
+          "model_id": "BIOMD0000000900",
+          "variable": "B",
+          "kinetic_class": "saturating",
+          "thresholds_applied": {
+            "selection_floor_rel_mse": 3.5264157227058123e-09,
+            "tau": 1.2577954661781109e-05,
+            "rule": "relative",
+            "k": 1.0,
+            "FLOOR_L": 1.4105662890823243e-08,
+            "TAU_L": 1.2577954661781109e-05,
+            "e": 1.2577954661781109e-05,
+            "L_dep": 3.5264157227058123e-09,
+            "target_variance_thresholds_file": 0.00018449868909188493
+          },
+          "target_variance": 0.00018449868909188493,
+          "target_rows": 3980,
+          "member_front_sizes": {
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs9-s80009": 14,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs19-s80009": 14,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs29-s80009": 13,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs39-s80009": 14
+          },
+          "members_without_hof": [],
+          "pooled_front_size": 14,
+          "selected": {
+            "pooled_index": 6,
+            "source_run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs19-s80009",
+            "source_restart": 1,
+            "source_index": 6,
+            "complexity": 15,
+            "loss": 3.97042867381337e-13,
+            "L": 2.1520091515858943e-09,
+            "branch": "floor",
+            "equation": "(-0.19807734303828012 - ((-0.2110185669520311 - (x1 * -0.10334049102433397)) * x0)) / ((x0 - -2.000358611254926) / x1)",
+            "equation_named": "(-0.19807734303828012 - ((-0.2110185669520311 - (B * -0.10334049102433397)) * C)) / ((C - -2.000358611254926) / B)"
+          },
+          "without": {
+            "verdict": true,
+            "candidate_skeleton": "(p1*B**2*C + p2*B*C + p3*B) / (C + p4)",
+            "deposited_skeleton": "(p1*B**2*C + p2*B*C + p3*B) / (C + p4)",
+            "error": null
+          },
+          "output_step": {
+            "errors": [],
+            "check_prune_equals_gap_report": true,
+            "pruned_equation": "(-0.19807734303828012 - (-0.2110185669520311 - x1 * -0.10334049102433397) * x0) / ((x0 - -2.000358611254926) / x1)",
+            "pruned_named": "(-0.19807734303828012 - (-0.2110185669520311 - B * -0.10334049102433397) * C) / ((C - -2.000358611254926) / B)",
+            "prune_change_rel_rms": 0.0,
+            "pruned_operands": [],
+            "check_truncate_equals_gap_report": true,
+            "truncated_terms": [],
+            "modified": false,
+            "output_expression": "(-10334049102433397*B**2*C/100000000000000000 + 2110185669520311*B*C/10000000000000000 - 4951933575957003*B/25000000000000000)/(C + 1000179305627463/500000000000000)"
+          },
+          "with": {
+            "verdict": true,
+            "output_skeleton": "(p1*B**2*C + p2*B*C + p3*B) / (C + p4)",
+            "deposited_skeleton": "(p1*B**2*C + p2*B*C + p3*B) / (C + p4)",
+            "error": null
+          },
+          "false_positive_check": {
+            "rel_rms_output_vs_deposited": 7.955092856107219e-06,
+            "above_tau_detect": false,
+            "error": null
+          }
+        },
+        {
+          "model_id": "BIOMD0000000900",
+          "variable": "T",
+          "kinetic_class": "saturating",
+          "thresholds_applied": {
+            "selection_floor_rel_mse": 2.6949288791087426e-09,
+            "tau": 1.4527363780207956e-05,
+            "rule": "relative",
+            "k": 1.0,
+            "FLOOR_L": 1.0779715516434965e-08,
+            "TAU_L": 1.4527363780207956e-05,
+            "e": 1.4527363780207956e-05,
+            "L_dep": 2.6949288791087426e-09,
+            "target_variance_thresholds_file": 0.0006408114350553868
+          },
+          "target_variance": 0.0006408114350553868,
+          "target_rows": 3980,
+          "member_front_sizes": {
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs9-s80009": 15,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs19-s80009": 14,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs29-s80009": 14,
+            "runs/perturb-e/axes/window/d8/fits-bm/c13-rs39-s80009": 15
+          },
+          "members_without_hof": [],
+          "pooled_front_size": 14,
+          "selected": {
+            "pooled_index": 7,
+            "source_run": "runs/perturb-e/axes/window/d8/fits-bm/c13-rs19-s80009",
+            "source_restart": 1,
+            "source_index": 7,
+            "complexity": 15,
+            "loss": 1.0058989520206417e-12,
+            "L": 1.5697269071574846e-09,
+            "branch": "floor",
+            "equation": "(x2 * (((1.9604875663743153 - x2) * (x0 * 0.16666835721636675)) + -0.2666290115665013)) / (x0 - -1.5386597869914722)",
+            "equation_named": "(T * (((1.9604875663743153 - T) * (C * 0.16666835721636675)) + -0.2666290115665013)) / (C - -1.5386597869914722)"
+          },
+          "without": {
+            "verdict": true,
+            "candidate_skeleton": "(p1*C*T**2 + p2*C*T + p3*T) / (C + p4)",
+            "deposited_skeleton": "(p1*C*T**2 + p2*C*T + p3*T) / (C + p4)",
+            "error": null
+          },
+          "output_step": {
+            "errors": [],
+            "check_prune_equals_gap_report": true,
+            "pruned_equation": "x2 * ((1.9604875663743153 - x2) * (x0 * 0.16666835721636675) + -0.2666290115665013) / (x0 - -1.5386597869914722)",
+            "pruned_named": "T * ((1.9604875663743153 - T) * (C * 0.16666835721636675) + -0.2666290115665013) / (C - -1.5386597869914722)",
+            "prune_change_rel_rms": 0.0,
+            "pruned_operands": [],
+            "check_truncate_equals_gap_report": true,
+            "truncated_terms": [],
+            "modified": false,
+            "output_expression": "(-666673428865467*C*T**2/4000000000000000 + 13070049681228796048111279397451*C*T/40000000000000000000000000000000 - 2666290115665013*T/10000000000000000)/(C + 7693298934957361/5000000000000000)"
+          },
+          "with": {
+            "verdict": true,
+            "output_skeleton": "(p1*C*T**2 + p2*C*T + p3*T) / (C + p4)",
+            "deposited_skeleton": "(p1*C*T**2 + p2*C*T + p3*T) / (C + p4)",
+            "error": null
+          },
+          "false_positive_check": {
+            "rel_rms_output_vs_deposited": 9.321282152439263e-06,
+            "above_tau_detect": false,
+            "error": null
+          }
+        }
+      ]
+    }
+  ],
+  "perturb_c_bm_score": {
+    "models_manifest_hash": "92c9a97d63fc5dfda553eadc37b3fb2d259dcfbdc61c8f60ece31eefb2590017",
+    "candidates_gate_json": "runs/perturb-c/models/candidates_gate.json",
+    "candidates_gate_sha256": "173944bc4e9cbb740a10afbea8518c53233908cd7f2de378632afdca56d36ba9",
+    "wrapper_sha256": "4b2b385ff1bcc8a4b4500ec0c0d9c9d2756bba8064500568b185ffabe92d9b2c",
+    "model_record_source": "candidates_gate.json models[<id>].models_json_record"
+  }
+}

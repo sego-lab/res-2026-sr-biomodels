@@ -2,7 +2,9 @@
 
 Method of the study: symbolic-regression recovery of deposited BioModels ODE right-hand sides from
 synthetic measurements with few measurement times, and the follow-up analysis of the equations the
-adopted configuration does not recover. Experiments and results are in `docs/study.md`.
+adopted configuration does not recover. Sections 1 to 10 cover the early-window study
+(`runs/perturb-d/`) and the methods shared by both studies; section 11 gives what differs in the
+full-window study (`runs/perturb-e/`). Experiments and results are in `docs/study.md`.
 
 ## 1. Model set and unit of counting
 
@@ -282,4 +284,123 @@ experimental data set. No fit was run in the follow-up.
 Python 3.11, pysr 2.3.0, libroadrunner 2.10.0, sympy 1.14.0, numpy 2.4.6, scipy 1.17.1.
 `data/verify_manifest.py` checks `data/` against `data/MANIFEST.json` (22 files); the pinned files are
 checked against `runs/perturb-c/models/MANIFEST.json`. Stored results record the sha256 of the
-configuration and modules that produced them.
+configuration and modules that produced them. The recorded module hashes are those of the modules as
+they ran; the archived modules differ from them in comments, documentation strings and removed
+bookkeeping code (records of module hashes kept outside the outputs, and their checks), not in what
+they compute, so their current hashes differ from the recorded ones. Recorded hashes of data files
+refer to the archived files.
+
+## 11. Full-window study (`runs/perturb-e/`)
+
+The model set, pairs, criterion, draw stream, integration, search c13 (four restarts per sample at
+random_state j + 10 r), skeleton rule, V5lex test and outcome classes are those of sections 1, 2, 5,
+6, 7.2 and 7.3. This section gives what differs.
+
+### 11.1 Grids, samples and row sets
+
+Candidate times are M uniform times t_k = k stop / (M - 1) on the full period [0, stop], a subset of
+the 1601-point grid: M = 101 (grid indices 0, 16, ..., 1600) and M = 201 (indices 0, 8, ..., 1600).
+Each draw is integrated by libroadrunner on the 1601-point grid and sampled at the candidate times;
+the source samples keep all 1601 times of each kept trajectory for reporting and the reference error
+only (`runs/perturb-e/control/source/`, N = 40). The M = 201 samples are the first 20 trajectories of
+those sources at indices 0, 8, ..., 1600 (`runs/perturb-e/control/m201/source/`). The first two times
+of every trajectory are dropped from the regression (rows t_2, ..., t_{M-1}); the target at those
+rows is still formed from all M times. Rows per equation are N (M - 2): 3960 at M = 101, N = 40 and 3980
+at M = 201, N = 20.
+
+### 11.2 Finite-difference target of order p
+
+At each sample time t_k the target uses the (p + 1)-point stencil of consecutive sample times
+t_a, ..., t_{a+p}, a = min(max(k - p/2, 0), M - 1 - p): centred on t_k where it fits inside
+t_0, ..., t_{M-1} and shifted to the nearest position inside at the ends. The weights are Fornberg
+finite-difference weights exact for polynomials of degree <= p, evaluated at t_k
+(`srcontrol/perturb_e_pilot.py`, `fornberg_weights`, `fd_operator_u`, `fd_target`; the M = 201
+version is `srcontrol/perturb_e_m201.py`, `fd_target_m`). p = 2 is the second-order central
+difference with one-sided 3-point ends (`srcontrol.estimate.central_operator`). The step variant of
+the estimator axis uses the 9-point order-8 stencil of times spaced q steps, t_a, t_{a+q}, ...,
+t_{a+8q}, a = min(max(k - 4q, 0), M - 1 - 8q), with weights evaluated at t_k
+(`srcontrol/perturb_e_axes.py`, `step_operator_u`); q = 1 is the control operator and q <= 25 on 201
+times. Operator check: for every p and model grid, the operator applied to s^k (s = t / stop,
+k = 0, ..., p) must equal k s^(k-1) / stop to within 1e-9 of its maximum absolute value, and every
+stencil index must lie inside the grid. The relative target error e is that of section 3.
+
+### 11.3 Stage (a) pilot and carry rule
+
+Before any fit, e and its structure (median e per kinetic class, pairs with e <= 0.05, median share of
+the squared residual at the first and last retained times read against 1/(retained times), and the
+count of pairs with negative lag-1 autocorrelation) were recorded for p in {2, 4, 6, 8} on the retained
+rows, beside a reference e of the second-order central difference on the same trajectories'
+1601-time states at the same retained times (reported only, never a target). The orders carried to
+fitting are, among p in {4, 6, 8} whose median e over the 42 saturating pairs is below that of p = 2,
+the at most two with the smallest saturating median e (ties by median e over all 111 pairs, then the
+lower p). p = 2 is fitted at M = 101 as the second-order baseline and not at M = 201.
+
+### 11.4 Candidate scoring, adoption and frozen thresholds
+
+Each candidate is scored by V5lex on its own samples with its own thresholds (L*, floor
+(1 + 1e-3) L*, TAU_L = max(1.49e-8, e)). The criterion margin is the pooled count minus (bar - 1) per
+class; a bar is cleared at margin >= 1. For the adopted control the per-pair L_dep, L*, k*, floor and
+TAU_C = max(1.49e-8, e) were written to `runs/perturb-e/control/fd8-m201/thresholds.json` and its
+sha256 to `adopted.json` before any level was generated; the level score refuses a thresholds file
+whose sha256 differs. Replicate fits of the control use random_state j + 10 r + 100 m, m in {1, 2}.
+
+### 11.5 Perturbation axes relative to fd8-m201
+
+Each level changes one property of the control and keeps the control's draws:
+
+- replicate count N: the first N of the control's 20 trajectories of each sample (199 N rows);
+- amplitude P = 25/d: the control draws scaled by 1/d, integrated on the 1601-point grid and sampled at
+  the control's 201 times; failed draws replaced through the same stream (cap 10 N);
+- measurement-time count M: M uniform times on [0, stop] forming a subset of the control's 201 times
+  ((M - 1) divides 200; the 9-point stencil needs M >= 9), the order-8 target on the level's own M
+  times, rows t_2, ..., t_{M-1};
+- measurement noise sigma: each state value x replaced by x (1 + sigma epsilon), epsilon ~ N(0, 1)
+  independent per value, one seeded realization per sample shared by its four restarts; the target is
+  re-estimated from the noisy states;
+- observation window d: 201 uniform times on [0, stop/d], the control draws integrated over that
+  window, the order-8 target on the level's own times;
+- estimator step q: the step variant of section 11.2 on the control's own 201 times.
+
+Each ladder (4 to 8 levels, admissible range, range limit) was declared from a no-fit pilot that reads
+no deposited equation, target error or score (`ladder.json`, `pilot/`) before any level of the axis
+was generated. Each level is fitted with c13 (3 samples × 4 restarts) and scored by V5lex on its own
+samples: L_dep, L* and the floor from the level's own data, the output step at the control's frozen
+TAU_C of the same (sample, equation) (`srcontrol/perturb_e_level_score.py`). With R_j the recovered
+pairs on sample j, loss = 1 - (R_80007 + R_80008 + R_80009) / 97, 97 the control's V5lex count. The
+reported level is the mildest measured level with loss >= 0.75; where no level reaches 0.75 and the
+range limit was measured, the measured level with the largest loss (the mildest of tied levels). The
+comparison level is the next milder measured level. Branches recorded in each axis summary: b1, the
+reported level has loss >= 0.75 and a comparison level exists; b2, no level reaches 0.75 and the range
+limit is measured; b3, the mildest declared level has loss >= 0.75.
+
+### 11.6 Gap analysis
+
+A pair is lost at a level when the control recovered it on the same sample and the level did not.
+Each lost pair at the reported and comparison levels carries its V5lex class and the quantities that
+decide it, read from the level's stored per-pair records (no refit): L*, k*, the selected skeleton
+with its coefficient count and L / L*, whether the deposited skeleton is among the candidates and its
+refitted L / L*, and for class D the witness skeleton (`srcontrol/perturb_e_gap_classes.py`). The
+class conditions of section 7.3 are also evaluated independently from the recorded quantities; the
+ambiguous count is the number of lost pairs whose class is missing or whose conditions hold for two
+or more classes.
+
+### 11.7 Literature evaluation of unrecovered equations
+
+Scope: the equations with at least one pair not recovered under V5lex at fd8-m201, and for each every
+distinct V5lex-selected skeleton of its unrecovered pairs. Each alternative receives one verdict under
+this rule, fixed before any search:
+
+- supported, when a retrieved peer-reviewed source reports measurements of the modelled process (in
+  the modelled system or one the source states is comparable) that the alternative's functional form
+  describes and the source attributes to that form, or fits that form to such measurements;
+- contradicted, when a retrieved source reports measurements the alternative's form cannot describe
+  (a measured dependence the form lacks, or carries with the opposite sign or curvature);
+- not supported, when retrieved sources report data on the process but give no evidence for the form;
+- insufficient, when the recorded search finds no source with data on the process.
+
+Each verdict records the term-by-term difference between the alternative and the deposited skeleton,
+the deposited model's primary publication with its stated basis for the deposited rate law, the
+searches (date, query, hit count) and, for each cited source, its PMID or DOI, a quoted passage from
+the retrieved abstract or full text and the reading. Sources are cited only from retrieved text. Each
+cited (source, passage) pair was retrieved a second time and its title and passage compared
+(`citation_check.json`). A verdict changes no recovered count.
