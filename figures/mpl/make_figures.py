@@ -406,7 +406,7 @@ def draw_fig06(fig: Figure, d: dict) -> None:
     report_loss = 0.75                   # loss at which a level is reported (study design)
     ylim = (-0.03, 1.06)
     yticks = [0, 0.25, 0.5, 0.75, 1.0]
-    ylabel = {"pairs": f"fraction of the {d['n_pairs']} pairs recovered",
+    ylabel = {"pairs": f"fraction recovered",
               "control": "count / control count"}[FIG06_FRACTION_OF]
     # ------------------------------------------------------------------------------------------
     axs = fig.subplots(2, 3, sharey=True)
@@ -444,16 +444,16 @@ def draw_fig06(fig: Figure, d: dict) -> None:
         ax.set_ylabel(ylabel)
 
     legend_below(fig, [
-        Line2D([], [], marker="o", markeredgewidth=0, label="V5lex, level", **SERIES["v5lex"]),
+        Line2D([], [], marker="o", markeredgewidth=0, label="level", **SERIES["v5lex"]),
         Line2D([], [], marker="o", linestyle="none", color=PALETTE["background"], markeredgecolor=PALETTE["ink_2"],
-               markeredgewidth=LINE["marker_edge"], label=f"control {CONTROL_ID} (ctl)"),
+               markeredgewidth=LINE["marker_edge"], label=f"control (ctl)"),
         Patch(facecolor=PALETTE["accent"], alpha=LINE["band_alpha"], label=f"control replicate range ({min(reps)} to {max(reps)})"),
         Line2D([], [], marker="o", linestyle="none", markersize=LINE["ring"] * 0.8, markerfacecolor="none",
                markeredgecolor=PALETTE["accent"], markeredgewidth=LINE["marker_edge"] + 0.3, label="reported level"),
         Line2D([], [], marker="s", linestyle="none", markersize=LINE["ring"] * 0.7, markerfacecolor="none",
                markeredgecolor=PALETTE["ink_2"], markeredgewidth=LINE["marker_edge"], label="comparison level"),
         Line2D([], [], color=PALETTE["ink_2"], linewidth=LINE["reference"], linestyle=(0, (4, 3)),
-               label=f"0.25 × control count (loss {report_loss})"),
+               label=f"75% control loss"),
         # direction of the level axis, shown once here instead of in every x label
         Line2D([], [], marker=r"$\rightarrow$", markersize=9, linestyle="none", color=PALETTE["ink_2"],
                label="levels left to right: mildest to most severe"),
@@ -508,7 +508,7 @@ def draw_fig09(fig: Figure, d: dict) -> None:
         ax.set_xlim(0, xmax)
         ax.set_xticks(list(xticks))
         ax.tick_params(axis="y", length=0)
-        ax.set_xlabel(f"lost relative to the control {CONTROL_ID}")
+        ax.set_xlabel(f"lost relative to control")
         ax.set_title(title)
     axs[0].set_yticks(ypos, ylabels)
     axs[0].invert_yaxis()  # first row at the top (shared y axis: applies to both panels)
@@ -700,7 +700,7 @@ def draw_clot(fig: Figure, d: dict) -> None:
     legend_below(fig, [
         Line2D([], [], marker="o", linestyle="none", markersize=3, markeredgewidth=0,
                label="measured TEG amplitude (every 3rd sample)", **SERIES["stored_data"]),
-        series_line("published", "published model $k_3 y'' + y' = k_1 u(t - k_2)$, published $k_1, k_2, k_3$"),
+        series_line("published", "published model $k_3 y'' + y' = k_1 u(t - k_2)$"),
     ] + [series_line(style, f"{n}: $y' = v$, {structure_tex(c['name'])}, refitted per donor")
          for n, c, style in zip(names, cands, styles)], ncols=1)
 
